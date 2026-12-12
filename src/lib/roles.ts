@@ -1,0 +1,59 @@
+export const ROLES = ["reporter", "technician", "engineer", "super_admin"] as const;
+export type AppRole = (typeof ROLES)[number];
+
+/** Arabic role names (OPN-10). */
+export const ROLE_LABELS: Record<AppRole, string> = {
+  reporter: "مقدم البلاغ",
+  technician: "الفني",
+  engineer: "المهندس",
+  super_admin: "المشرف العام",
+};
+
+/** Where each role lands after login. */
+export const ROLE_HOME: Record<AppRole, string> = {
+  reporter: "/home",
+  technician: "/technician",
+  engineer: "/engineer",
+  super_admin: "/admin",
+};
+
+/** First path segment each role may open (besides shared pages like /account). */
+export const ROLE_AREA: Record<AppRole, string> = ROLE_HOME;
+
+/** Roles the actor may create and manage (Planning §5.3). Mirrors public.can_manage_role. */
+export function manageableRoles(actor: AppRole): AppRole[] {
+  if (actor === "super_admin") return [...ROLES];
+  if (actor === "engineer") return ["reporter", "technician"];
+  return [];
+}
+
+export type NavItem = { href: string; label: string; icon: IconName };
+export type IconName =
+  | "home"
+  | "users"
+  | "building"
+  | "account"
+  | "ticket"
+  | "settings";
+
+/**
+ * Sidebar per role (DESIGN.md §7). Only screens that exist are listed;
+ * later phases add their items here.
+ */
+export const NAV: Record<AppRole, NavItem[]> = {
+  reporter: [{ href: "/home", label: "الرئيسية", icon: "home" }],
+  technician: [{ href: "/technician", label: "لوحة التحكم", icon: "home" }],
+  engineer: [
+    { href: "/engineer", label: "لوحة التحكم", icon: "home" },
+    { href: "/engineer/users", label: "حسابات المبلّغين والفنيين", icon: "users" },
+  ],
+  super_admin: [
+    { href: "/admin", label: "لوحة التحكم", icon: "home" },
+    { href: "/admin/users", label: "المستخدمون والصلاحيات", icon: "users" },
+    { href: "/admin/org-units", label: "الكليات والإدارات", icon: "building" },
+  ],
+};
+
+export function isRole(value: unknown): value is AppRole {
+  return typeof value === "string" && (ROLES as readonly string[]).includes(value);
+}

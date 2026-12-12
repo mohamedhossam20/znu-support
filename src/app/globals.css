@@ -1,26 +1,188 @@
 @import "tailwindcss";
 
+/* Design tokens from DESIGN.md §2 (copied from the Stitch Tailwind config). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-accent: #4cb848;
+
+  --color-znu-green-50: #eef8ec;
+  --color-znu-green-100: #d6efd2;
+  --color-znu-green-200: #addfa6;
+  --color-znu-green-300: #84cf7b;
+  --color-znu-green-400: #64c25a;
+  --color-znu-green-500: #4cb848;
+  --color-znu-green-600: #3a9a37;
+  --color-znu-green-700: #2f7d32;
+  --color-znu-green-800: #245f27;
+  --color-znu-green-900: #18401b;
+
+  --color-ink-0: #ffffff;
+  --color-ink-50: #f6f7f5;
+  --color-ink-100: #ecefec;
+  --color-ink-200: #dce0dc;
+  --color-ink-300: #b9beba;
+  --color-ink-400: #8a918c;
+  --color-ink-500: #5b635d;
+  --color-ink-600: #4a524c;
+  --color-ink-700: #2a302c;
+  --color-ink-800: #1c211e;
+  --color-ink-900: #121513;
+  --color-ink-950: #0e110f;
+
+  /* Semantic colours switch with the theme (values in :root / .dark below). */
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-surface: var(--surface);
+  --color-surface-low: var(--surface-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-high: var(--surface-high);
+  --color-surface-highest: var(--surface-highest);
+  --color-on-surface: var(--on-surface);
+  --color-on-surface-variant: var(--on-surface-variant);
+  --color-outline: var(--outline);
+  --color-outline-variant: var(--outline-variant);
+  --color-field-border: var(--field-border);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-info: var(--info);
+  --color-on-status: var(--on-status);
+
+  --font-display: var(--font-readex), "Readex Pro", sans-serif;
+  --font-body: var(--font-plex), "IBM Plex Sans Arabic", sans-serif;
+
+  --text-display-lg: 48px;
+  --text-display-lg--line-height: 58px;
+  --text-display-lg--letter-spacing: -0.5px;
+  --text-display-lg--font-weight: 600;
+  --text-headline-lg: 36px;
+  --text-headline-lg--line-height: 45px;
+  --text-headline-lg--font-weight: 600;
+  --text-headline-md: 28px;
+  --text-headline-md--line-height: 36px;
+  --text-headline-md--font-weight: 600;
+  --text-headline-sm: 22px;
+  --text-headline-sm--line-height: 31px;
+  --text-headline-sm--font-weight: 600;
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 30px;
+  --text-body-md: 16px;
+  --text-body-md--line-height: 26px;
+  --text-label-lg: 14px;
+  --text-label-lg--line-height: 21px;
+  --text-label-lg--font-weight: 500;
+  --text-label-md: 12px;
+  --text-label-md--line-height: 18px;
+  --text-label-md--font-weight: 500;
+  --text-label-sm: 11px;
+  --text-label-sm--line-height: 16px;
+  --text-label-sm--font-weight: 500;
+
+  --spacing-xxs: 4px;
+  --spacing-xs: 8px;
+  --spacing-sm: 12px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
+  --spacing-2xl: 48px;
+  --spacing-3xl: 64px;
+
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --primary: #2f7d32;
+  --on-primary: #ffffff;
+  --primary-container: #d6efd2;
+  --on-primary-container: #18401b;
+  --surface: #f6f7f5;
+  --surface-low: #ffffff;
+  --surface-container: #ffffff;
+  --surface-high: #ecefec;
+  --surface-highest: #dce0dc;
+  --on-surface: #121513;
+  --on-surface-variant: #4a524c;
+  --outline: #dce0dc;
+  --outline-variant: #ecefec;
+  --field-border: #5b635d; /* DESIGN.md §2.2: 3:1 for inputs */
+  --success: #2f7d32;
+  --warning: #7a4a09;
+  --error: #b42318;
+  --info: #0369a1;
+  --on-status: #ffffff;
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+.dark {
+  --primary: #64c25a;
+  --on-primary: #0e110f;
+  --primary-container: #18401b;
+  --on-primary-container: #d6efd2;
+  --surface: #0e110f;
+  --surface-low: #121513;
+  --surface-container: #171b18;
+  --surface-high: #1c211e;
+  --surface-highest: #2a302c;
+  --on-surface: #ecefec;
+  --on-surface-variant: #b9beba;
+  --outline: #2a302c;
+  --outline-variant: #1c211e;
+  --field-border: #8a918c;
+  --success: #64c25a;
+  --warning: #f2c46d;
+  --error: #f97066;
+  --info: #7dd3fc;
+  --on-status: #0e110f;
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font-body);
+}
+
+.znu-ambient-bg {
+  background-image:
+    radial-gradient(ellipse 65% 45% at 15% 0%, rgba(47, 125, 50, 0.06), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 88% 12%, rgba(3, 105, 161, 0.04), transparent 70%);
+}
+.dark .znu-ambient-bg {
+  background-image:
+    radial-gradient(ellipse 65% 45% at 15% 0%, rgba(76, 184, 72, 0.11), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 88% 12%, rgba(125, 211, 252, 0.06), transparent 70%);
+}
+
+.glass-panel {
+  background: color-mix(in srgb, var(--surface-container) 88%, transparent);
+  border: 1px solid var(--outline);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 8px 24px -10px rgba(18, 21, 19, 0.08);
+}
+.dark .glass-panel {
+  box-shadow: inset 0 1px 0 rgba(236, 239, 236, 0.06), 0 12px 32px -12px rgba(0, 0, 0, 0.45);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -1,0 +1,37 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { Alert } from "@/components/ui";
+import { LoginForm } from "./login-form";
+
+export const metadata: Metadata = { title: "تسجيل الدخول" };
+
+async function Notices({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
+  const params = await searchParams;
+  const next = typeof params.next === "string" ? params.next : "";
+  return (
+    <>
+      {params.reset === "1" && <Alert tone="success">تم تعيين كلمة المرور الجديدة. سجّل الدخول بها.</Alert>}
+      <LoginForm next={next} />
+    </>
+  );
+}
+
+export default function LoginPage({ searchParams }: PageProps<"/login">) {
+  return (
+    <div className="flex flex-col gap-md">
+      <h1 className="font-display text-headline-sm">تسجيل الدخول</h1>
+      <Suspense fallback={<LoginForm next="" />}>
+        <Notices searchParams={searchParams} />
+      </Suspense>
+      <div className="flex flex-wrap justify-between gap-xs text-label-lg">
+        <Link href="/forgot-password" className="text-primary hover:underline">
+          نسيت كلمة المرور؟
+        </Link>
+        <Link href="/verify-email" className="text-primary hover:underline">
+          إعادة إرسال رابط التحقق
+        </Link>
+      </div>
+    </div>
+  );
+}

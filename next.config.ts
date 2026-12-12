@@ -1,9 +1,19 @@
 import type { NextConfig } from "next";
 
+// Same headers nginx sets in production (SECURITY_PLAN.md §2), so development behaves alike.
+// Content-Security-Policy (with a per-request nonce) is added in Phase 8 with nginx.
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+];
+
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  poweredByHeader: false,
+  output: "standalone",
   turbopack: {
     rules: {
       "*.css": {
@@ -11,6 +21,9 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
   },
 };
 

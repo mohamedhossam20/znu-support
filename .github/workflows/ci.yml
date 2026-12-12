@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-anon-key
+      # A marker value: the build must never ship it to the browser.
+      SUPABASE_SERVICE_ROLE_KEY: ci-service-role-marker-7f3a
+      APP_URL: http://localhost:3000
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: "54325"
+      MAIL_FROM: "ZNU Technical Support <no-reply@example.com>"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm audit --audit-level=high --omit=dev
+      - run: npm run build
+      - name: Service-role key is not in the browser bundle
+        run: |
+          if grep -rq "ci-service-role-marker-7f3a" .next/static; then
+            echo "SUPABASE_SERVICE_ROLE_KEY leaked into the client bundle" && exit 1
+          fi
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx supabase start
+      - run: npx supabase test db
+      - run: npx supabase stop
