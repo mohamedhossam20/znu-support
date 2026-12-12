@@ -32,6 +32,7 @@ export type IconName =
   | "home"
   | "users"
   | "building"
+  | "qr"
   | "account"
   | "ticket"
   | "settings";
@@ -46,10 +47,12 @@ export const NAV: Record<AppRole, NavItem[]> = {
   engineer: [
     { href: "/engineer", label: "لوحة التحكم", icon: "home" },
     { href: "/engineer/users", label: "حسابات المبلّغين والفنيين", icon: "users" },
+    { href: "/engineer/locations", label: "المباني والمواقع وQR", icon: "qr" },
   ],
   super_admin: [
     { href: "/admin", label: "لوحة التحكم", icon: "home" },
     { href: "/admin/users", label: "المستخدمون والصلاحيات", icon: "users" },
+    { href: "/admin/locations", label: "المباني والمواقع وQR", icon: "qr" },
     { href: "/admin/org-units", label: "الكليات والإدارات", icon: "building" },
   ],
 };

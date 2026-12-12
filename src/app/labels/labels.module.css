@@ -1,0 +1,114 @@
+/* Print sheet: always white with black text, whatever the app theme (DESIGN.md §10). */
+.page {
+  min-height: 100dvh;
+  background: #fff;
+  color: #111;
+  padding: 24px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.toolbar h1 {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.toolbar p {
+  font-size: 14px;
+  color: #444;
+}
+
+.toolbar button {
+  background: #2f7d32;
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.warning {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border: 1px solid #b3261e;
+  border-radius: 6px;
+  color: #b3261e !important;
+  background: #fdecea;
+}
+
+.sheet {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8mm;
+}
+
+.label {
+  border: 1px dashed #999;
+  border-radius: 6px;
+  padding: 4mm;
+  text-align: center;
+  break-inside: avoid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2mm;
+}
+
+.label header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.qr {
+  width: 42mm;
+  height: 42mm;
+}
+
+.qr svg {
+  width: 100%;
+  height: 100%;
+}
+
+.code {
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.name {
+  font-size: 12px;
+}
+
+.hint {
+  font-size: 10px;
+  color: #444;
+}
+
+.empty {
+  padding: 48px;
+  text-align: center;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+  .page {
+    padding: 0;
+  }
+  .toolbar {
+    display: none;
+  }
+}
