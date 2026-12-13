@@ -40,7 +40,12 @@ export type IconName =
   | "settings"
   | "history"
   | "schedule"
-  | "bell";
+  | "bell"
+  | "chart"
+  | "audit"
+  | "category"
+  | "maintenance"
+  | "version";
 
 /**
  * Sidebar per role (DESIGN.md §7). Only screens that exist are listed;
@@ -65,6 +70,7 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { href: "/search", label: "البحث", icon: "search" },
     { href: "/engineer/users", label: "حسابات المبلّغين والفنيين", icon: "users" },
     { href: "/engineer/locations", label: "المباني والمواقع وQR", icon: "qr" },
+    { href: "/engineer/performance", label: "أداء الفنيين", icon: "chart" },
     { href: "/notifications", label: "الإشعارات", icon: "bell" },
   ],
   super_admin: [
@@ -75,7 +81,12 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { href: "/admin/users", label: "المستخدمون والصلاحيات", icon: "users" },
     { href: "/admin/locations", label: "المباني والمواقع وQR", icon: "qr" },
     { href: "/admin/org-units", label: "الكليات والإدارات", icon: "building" },
+    { href: "/admin/performance", label: "أداء الفنيين", icon: "chart" },
+    { href: "/admin/audit", label: "سجل التدقيق", icon: "audit" },
+    { href: "/admin/settings/categories", label: "أنواع الأعطال", icon: "category" },
     { href: "/admin/settings/schedule", label: "مواعيد العمل", icon: "schedule" },
+    { href: "/admin/settings/maintenance", label: "وضع الصيانة", icon: "maintenance" },
+    { href: "/admin/settings/versions", label: "الإصدارات", icon: "version" },
     { href: "/notifications", label: "الإشعارات", icon: "bell" },
   ],
 };

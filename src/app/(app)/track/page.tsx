@@ -11,7 +11,7 @@ import {
   normalizeTicketNumber,
   type ReporterTicket,
 } from "@/lib/tickets/types";
-import { Alert, Badge, Card, PageSkeleton, PageTitle } from "@/components/ui";
+import { Alert, Badge, Card, PageSkeleton, PageTitle, buttonClass } from "@/components/ui";
 import { TrackForm } from "@/components/tickets/track-form";
 import { Timeline, type TimelineItem } from "@/components/tickets/timeline";
 import { ClarificationForm, TicketActions } from "@/components/tickets/ticket-actions";
@@ -71,7 +71,15 @@ async function TrackContent({ searchParams }: { searchParams: Promise<Record<str
                 <h2 dir="ltr" className="font-mono text-headline-sm">
                   {ticket.ticket_number}
                 </h2>
-                <div className="flex flex-wrap gap-xs">
+                <div className="flex flex-wrap items-center gap-xs">
+                  <a
+                    href={`/print/ticket?number=${encodeURIComponent(ticket.ticket_number)}`}
+                    target="_blank"
+                    rel="noopener"
+                    className={buttonClass("secondary")}
+                  >
+                    حفظ البلاغ PDF
+                  </a>
                   <Badge tone={STATUS_TONES[ticket.status]}>{REPORTER_STATUS_LABELS[ticket.status]}</Badge>
                   <Badge tone={ticket.priority === "urgent" ? "error" : "neutral"}>{PRIORITY_LABELS[ticket.priority]}</Badge>
                 </div>

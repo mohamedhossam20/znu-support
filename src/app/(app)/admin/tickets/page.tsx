@@ -3,23 +3,16 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import { ESCALATION_STATUSES, OPEN_STATUSES, normalizeTicketNumber } from "@/lib/tickets/types";
-import { searchTerm } from "@/lib/search";
+import { TICKET_VIEWS, applyTicketFilters, readTicketFilters, ticketFilterJoins, ticketFilterParams, type TicketView } from "@/lib/tickets/filters";
 import { PageSkeleton, PageTitle, buttonClass, cx } from "@/components/ui";
 import { TICKET_LIST_COLUMNS, TicketList, type TicketRow } from "@/components/tickets/ticket-list";
+import { ExportPanel } from "@/components/export-panel";
+import { TICKET_COLUMNS } from "@/lib/export/datasets";
 
 export const metadata: Metadata = { title: "إدارة التذاكر" };
 
-const VIEWS = {
-  open: "المفتوحة",
-  unassigned: "غير المسندة",
-  transfers: "طلبات النقل",
-  escalations: "التصعيدات",
-  closed: "المغلقة",
-  cancelled: "الملغاة",
-  all: "الكل",
-} as const;
-type View = keyof typeof VIEWS;
+const VIEWS = TICKET_VIEWS;
+type View = TicketView;
 const PAGE_SIZE = 50;
 
 /**
@@ -29,25 +22,11 @@ const PAGE_SIZE = 50;
 async function TicketsContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireRole("super_admin");
   const params = await searchParams;
-  const view: View = typeof params.view === "string" && params.view in VIEWS ? (params.view as View) : "open";
-  const q = typeof params.q === "string" ? normalizeTicketNumber(params.q) : "";
+  const all = readTicketFilters(params);
+  const { view, q } = all;
   const page = Math.max(1, Number(params.page) || 1);
   // Multi-filters (§14.2), kept across tabs and pages.
-  const uuid = /^[0-9a-f-]{36}$/i;
-  const day = /^\d{4}-\d{2}-\d{2}$/;
-  const pick = (k: string, re?: RegExp) => {
-    const v = typeof params[k] === "string" ? (params[k] as string) : "";
-    return re ? (re.test(v) ? v : "") : searchTerm(v);
-  };
-  const filters = {
-    reporter: pick("reporter"),
-    place: pick("place"),
-    category: pick("category", uuid),
-    technician: pick("technician", uuid),
-    engineer: pick("engineer", uuid),
-    from: pick("from", day),
-    to: pick("to", day),
-  };
+  const filters = { reporter: all.reporter, place: all.place, category: all.category, technician: all.technician, engineer: all.engineer, from: all.from, to: all.to };
   const filtered = Object.values(filters).some(Boolean);
 
   const supabase = await createClient();
@@ -69,30 +48,15 @@ async function TicketsContent({ searchParams }: { searchParams: Promise<Record<s
   ]);
   const people = (staff ?? []) as { id: string; full_name: string; role: string }[];
 
-  const extra = [
-    filters.category && "cat:ticket_issue_items!inner(category_id)",
-    filters.reporter && "rep:profiles!tickets_reporter_id_fkey!inner(full_name)",
-  ].filter(Boolean);
-  let query = supabase
-    .from("tickets")
-    .select([TICKET_LIST_COLUMNS, "escalations(status, alert_sent_at)", ...extra].join(", "), { count: "exact" })
-    .order("created_at", { ascending: view !== "unassigned" ? false : true })
-    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-  if (view === "open") query = query.in("status", OPEN_STATUSES);
-  if (view === "unassigned") query = query.eq("status", "new");
-  if (view === "escalations") query = query.in("status", ESCALATION_STATUSES);
-  if (view === "transfers") query = query.in("id", pending.length ? pending.map((r) => r.ticket_id) : ["00000000-0000-0000-0000-000000000000"]);
-  if (view === "closed") query = query.eq("status", "closed");
-  if (view === "cancelled") query = query.eq("status", "cancelled");
-  if (q) query = query.ilike("ticket_number", `%${q.replace(/[%_\\]/g, "")}%`);
-  if (filters.category) query = query.eq("cat.category_id", filters.category);
-  if (filters.reporter) query = query.ilike("rep.full_name", `%${filters.reporter}%`);
-  if (filters.technician) query = query.eq("assigned_technician_id", filters.technician);
-  if (filters.engineer) query = query.eq("primary_engineer_id", filters.engineer);
-  if (filters.place)
-    query = query.or(["building_name_snap", "floor_name_snap", "location_name_snap"].map((c) => `${c}.ilike.%${filters.place}%`).join(","));
-  if (filters.from) query = query.gte("created_at", `${filters.from}T00:00:00+02:00`);
-  if (filters.to) query = query.lt("created_at", new Date(new Date(`${filters.to}T00:00:00+02:00`).getTime() + 86400000).toISOString());
+  const query = applyTicketFilters(
+    supabase
+      .from("tickets")
+      .select([TICKET_LIST_COLUMNS, "escalations(status, alert_sent_at)", ...ticketFilterJoins(all)].join(", "), { count: "exact" })
+      .order("created_at", { ascending: view !== "unassigned" ? false : true })
+      .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
+    all,
+    pending.map((r) => r.ticket_id),
+  );
 
   const { data, count } = await query;
   type Esc = { status: string; alert_sent_at: string | null };
@@ -229,6 +193,15 @@ async function TicketsContent({ searchParams }: { searchParams: Promise<Record<s
             </div>
           </form>
         </details>
+
+        <ExportPanel
+          kind="tickets"
+          title={`تصدير «${VIEWS[view]}» بالفلاتر الحالية`}
+          columns={TICKET_COLUMNS.map(({ key, label }) => ({ key, label }))}
+          hidden={Object.fromEntries(ticketFilterParams(all))}
+          from={all.from}
+          to={all.to}
+        />
 
         <TicketList
           rows={rows}

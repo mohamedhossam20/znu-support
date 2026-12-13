@@ -8,6 +8,7 @@ import { Logo } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { MobileNav, NavLinks } from "@/components/nav-links";
 import { BellLoader } from "@/components/notifications/bell-loader";
+import { MaintenanceBanner } from "@/components/maintenance-banner";
 import pkg from "../../package.json";
 
 /** Signed-in frame: sidebar per role (DESIGN.md §4, §7), header, logout. */
@@ -83,6 +84,9 @@ export async function Shell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
+        <Suspense fallback={null}>
+          <MaintenanceBanner isAdmin={user.role === "super_admin"} />
+        </Suspense>
         <main className="mx-auto w-full max-w-[1440px] flex-1 p-md lg:p-xl">{children}</main>
       </div>
     </div>

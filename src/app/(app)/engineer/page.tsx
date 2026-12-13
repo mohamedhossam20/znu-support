@@ -7,6 +7,8 @@ import { ENGINEER_WORKING } from "@/lib/tickets/types";
 import { Card, PageSkeleton, PageTitle } from "@/components/ui";
 import { TICKET_LIST_COLUMNS, TicketList, type TicketRow } from "@/components/tickets/ticket-list";
 import { HelperResponse } from "@/components/tickets/workflow-forms";
+import { ExportPanel } from "@/components/export-panel";
+import { TICKET_COLUMNS } from "@/lib/export/datasets";
 
 export const metadata: Metadata = { title: "التصعيدات" };
 
@@ -91,6 +93,12 @@ async function Escalations() {
           <h2 className="font-display text-body-lg font-bold">قائمة التصعيد المشتركة</h2>
           <TicketList rows={queueRows} href={href} show="technician" empty="لا توجد تصعيدات بانتظار مهندس." />
         </section>
+
+        <ExportPanel
+          kind="tickets"
+          title="تصدير البلاغات (المفتوحة وما تابعته أنت)"
+          columns={TICKET_COLUMNS.map(({ key, label }) => ({ key, label }))}
+        />
       </div>
     </>
   );

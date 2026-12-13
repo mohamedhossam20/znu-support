@@ -5,6 +5,8 @@ import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { PageSkeleton, PageTitle, buttonClass } from "@/components/ui";
 import { TICKET_LIST_COLUMNS, TicketList, type TicketRow } from "@/components/tickets/ticket-list";
+import { ExportPanel } from "@/components/export-panel";
+import { TICKET_COLUMNS } from "@/lib/export/datasets";
 
 export const metadata: Metadata = { title: "السجل" };
 
@@ -27,6 +29,11 @@ async function History({ searchParams }: { searchParams: Promise<Record<string, 
     <>
       <PageTitle title="السجل" description="كل البلاغات التي أُسندت إليك، الحالية والسابقة." />
       <div className="flex flex-col gap-md">
+        <ExportPanel
+          kind="tickets"
+          title="تصدير بلاغاتي"
+          columns={TICKET_COLUMNS.filter((c) => c.key !== "technician").map(({ key, label }) => ({ key, label }))}
+        />
         <TicketList rows={rows} href={(t) => `/technician/tickets/${t.ticket_number}`} empty="لا توجد بلاغات بعد." />
         {pages > 1 && (
           <nav aria-label="الصفحات" className="flex items-center gap-sm">

@@ -124,11 +124,14 @@ echo "T6: $created ticket created, $dups requests told it is already reported"
 # D8: 20 queued tickets (a closure today keeps them queued), then 20 Round Robin runs at once,
 # at an injected working time.
 run -c "insert into public.closures (name, start_date, end_date) values ('$org $tag', (now() at time zone 'Africa/Cairo')::date, (now() at time zone 'Africa/Cairo')::date)" >/dev/null
+d8_locs=""
 for n in $(seq 52 71); do
   l=$(loc "$n")
   create_ticket "$l" > /dev/null
+  d8_locs="$d8_locs'$l',"
 done
-ids=$(run -c "select id from public.tickets where reporter_id = '$rep' and assigned_technician_id is null and status = 'new'")
+# Only D8's own tickets: outside working hours the T2/T6 tickets are queued too.
+ids=$(run -c "select id from public.tickets where reporter_id = '$rep' and location_id in (${d8_locs%,}) and assigned_technician_id is null and status = 'new'")
 for id in $ids; do
   run -c "select public.auto_assign_ticket('$id', '2031-01-06 10:00 Africa/Cairo')" > "$out/d8_$id" 2>&1 &
 done

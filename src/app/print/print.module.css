@@ -1,0 +1,120 @@
+/* Printable report: white with black text whatever the app theme (DESIGN.md §10), saved as PDF by the browser. */
+.page {
+  min-height: 100dvh;
+  background: #fff;
+  color: #111;
+  padding: 24px;
+  font-size: 13px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.toolbar button {
+  background: #2f7d32;
+  color: #fff;
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 2px solid #111;
+  padding-bottom: 8px;
+  margin-bottom: 12px;
+}
+
+.head h1 {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.meta {
+  color: #444;
+  font-size: 12px;
+}
+
+.warning {
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid #b3261e;
+  border-radius: 6px;
+  color: #b3261e;
+  background: #fdecea;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  border: 1px solid #bbb;
+  padding: 4px 6px;
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.table th {
+  background: #eee;
+  font-weight: 700;
+}
+
+.table tr {
+  break-inside: avoid;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px 24px;
+  margin-bottom: 16px;
+}
+
+.details dt {
+  color: #555;
+  font-size: 12px;
+}
+
+.details dd {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.empty {
+  padding: 48px;
+  text-align: center;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  .page {
+    padding: 0;
+  }
+  .toolbar {
+    display: none;
+  }
+  .table thead {
+    display: table-header-group;
+  }
+}
