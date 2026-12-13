@@ -58,7 +58,9 @@ export function CategoryRow({ c }: { c: Category }) {
           </span>
           <span className="text-body-md">{c.name}</span>
           <Badge tone={c.is_active ? "success" : "neutral"}>{c.is_active ? "مفعّل" : "متوقف"}</Badge>
-          <span className="text-label-md text-on-surface-variant">مستخدم في {c.used} بلاغ</span>
+          <span className="text-label-md text-on-surface-variant">
+            {c.used > 0 ? `مستخدم في ${c.used} بلاغ` : "لم يُستخدم بعد"}
+          </span>
         </div>
         <div className="flex items-center gap-xs">
           {state.ok && state.message && <span className="text-label-md text-success" role="status">{state.message}</span>}

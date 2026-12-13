@@ -23,7 +23,12 @@ async function Versions() {
     .select("version, released_at, changes, notes, created_at")
     .order("released_at", { ascending: false })
     .order("created_at", { ascending: false });
-  const rows = (data ?? []) as Release[];
+  // Newest version first, by number (several releases can share a date).
+  const parts = (v: string) => v.split(".").map(Number);
+  const rows = ((data ?? []) as Release[]).sort((a, b) => {
+    const [x, y] = [parts(a.version), parts(b.version)];
+    return y[0] - x[0] || y[1] - x[1] || y[2] - x[2];
+  });
   const latest = rows[0];
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
 

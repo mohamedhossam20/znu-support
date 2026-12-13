@@ -22,7 +22,7 @@ const ENTITIES: Record<string, string> = {
   org_unit: "كلية أو إدارة",
   issue_category: "نوع عطل",
   schedule_period: "فترة عمل",
-  period: "فترة عمل",
+  period: "فترة عمل محذوفة",
   closure: "إجازة",
   system_settings: "إعدادات النظام",
   release_version: "إصدار",
