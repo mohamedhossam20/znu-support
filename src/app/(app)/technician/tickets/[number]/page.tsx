@@ -15,9 +15,11 @@ import {
   type TicketStatus,
 } from "@/lib/tickets/types";
 import { loadTeamTimeline } from "@/lib/tickets/team-timeline";
+import { loadEscalation } from "@/lib/tickets/escalation";
 import { Alert, Badge, Card, PageSkeleton, PageTitle } from "@/components/ui";
 import { Timeline } from "@/components/tickets/timeline";
-import { NoteForm, StepButton, TransferRequestButton } from "@/components/tickets/workflow-forms";
+import { EscalateButton, NoteForm, StepButton, TransferRequestButton } from "@/components/tickets/workflow-forms";
+import { EscalationCard } from "@/components/tickets/escalation-card";
 
 export const metadata: Metadata = { title: "تفاصيل البلاغ" };
 
@@ -56,10 +58,11 @@ async function TicketDetail({ params }: { params: Promise<{ number: string }> })
   // Read-only when it is in the history only: closed, or now with someone else (ARCH-3).
   const mine = t.assigned_technician_id === me.id;
   const active = mine && WORKING.includes(t.status);
-  const [items, { data: contact }, { data: pending }] = await Promise.all([
+  const [items, { data: contact }, { data: pending }, { escalation }] = await Promise.all([
     loadTeamTimeline(supabase, t.id),
     active ? supabase.rpc("get_ticket_contact", { p_ticket_id: t.id }) : Promise.resolve({ data: null }),
     supabase.from("transfer_requests").select("id").eq("ticket_id", t.id).eq("status", "pending").maybeSingle(),
+    loadEscalation(supabase, t.id),
   ]);
   const person = contact as { name: string; phone: string | null } | null;
 
@@ -81,7 +84,13 @@ async function TicketDetail({ params }: { params: Promise<{ number: string }> })
               <Badge tone={t.priority === "urgent" ? "error" : "neutral"}>{PRIORITY_LABELS[t.priority]}</Badge>
               {active && isLate(t) && <Badge tone="error">متأخر</Badge>}
             </div>
-            {!active && <Alert tone="info">هذا البلاغ في سجلك للاطلاع فقط.</Alert>}
+            {!active && (
+              <Alert tone="info">
+                {mine && escalation && ["escalated", "eng_assigned", "eng_on_the_way", "eng_started"].includes(t.status)
+                  ? "صعّدت هذا البلاغ للمهندسين. يظهر في سجلك للاطلاع فقط."
+                  : "هذا البلاغ في سجلك للاطلاع فقط."}
+              </Alert>
+            )}
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-sm text-body-md">
               <div>
                 <dt className="text-label-md text-on-surface-variant">المكان</dt>
@@ -105,16 +114,17 @@ async function TicketDetail({ params }: { params: Promise<{ number: string }> })
             {active && (
               <div className="flex flex-col gap-sm border-t border-outline pt-md">
                 <StepButton ticketId={t.id} status={t.status} />
-                {pending ? (
-                  <p className="text-label-md text-on-surface-variant">طلب النقل بانتظار رد المشرف العام.</p>
-                ) : (
-                  <div>
-                    <TransferRequestButton ticketId={t.id} />
-                  </div>
-                )}
+                <div className="flex flex-wrap gap-sm">
+                  {!pending && <TransferRequestButton ticketId={t.id} />}
+                  {t.status === "started" && <EscalateButton ticketId={t.id} />}
+                </div>
+                {pending && <p className="text-label-md text-on-surface-variant">طلب النقل بانتظار رد المشرف العام.</p>}
+                {t.status !== "started" && <p className="text-label-md text-on-surface-variant">التصعيد للمهندسين متاح بعد «بدء العمل».</p>}
               </div>
             )}
           </Card>
+
+          {escalation && <EscalationCard escalation={escalation} />}
 
           <Card>
             <h2 className="font-display text-body-lg font-bold mb-md">سجل البلاغ</h2>

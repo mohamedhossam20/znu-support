@@ -16,11 +16,15 @@ import {
   type TicketStatus,
 } from "@/lib/tickets/types";
 import { loadTeamTimeline } from "@/lib/tickets/team-timeline";
+import { loadEscalation } from "@/lib/tickets/escalation";
+import { EscalationCard } from "@/components/tickets/escalation-card";
 import { Alert, Badge, Card, PageSkeleton, PageTitle } from "@/components/ui";
 import { Timeline } from "@/components/tickets/timeline";
 import { ClarificationForm, TicketActions } from "@/components/tickets/ticket-actions";
 import {
   AssignButton,
+  AssignEngineerButton,
+  type EngineerOption,
   NoteForm,
   ReopenButton,
   TransferDecision,
@@ -45,6 +49,8 @@ type Ticket = {
   cancel_reason: string | null;
   created_at: string;
   assigned_technician_id: string | null;
+  primary_engineer_id: string | null;
+  engineer: Person;
   queued_reason: string | null;
   response_alert_sent_at: string | null;
   reporter: Person;
@@ -64,7 +70,8 @@ async function TicketDetail({ params }: { params: Promise<{ number: string }> })
     .from("tickets")
     .select(
       `id, reporter_id, created_by_id, ticket_number, status, priority, priority_reason, description, building_name_snap, floor_name_snap,
-       location_name_snap, cancel_reason, created_at, assigned_technician_id, queued_reason, response_alert_sent_at,
+       location_name_snap, cancel_reason, created_at, assigned_technician_id, primary_engineer_id, queued_reason, response_alert_sent_at,
+       engineer:profiles!tickets_primary_engineer_id_fkey(full_name),
        reporter:profiles!tickets_reporter_id_fkey(full_name, username, phone, email),
        creator:profiles!tickets_created_by_id_fkey(full_name),
        priority_changer:profiles!tickets_priority_changed_by_fkey(full_name),
@@ -76,7 +83,7 @@ async function TicketDetail({ params }: { params: Promise<{ number: string }> })
   if (!data) notFound();
   const t = data as unknown as Ticket;
 
-  const [items, { data: techs }, { data: request }] = await Promise.all([
+  const [items, { data: techs }, { data: request }, { escalation, helpers }, { data: engs }] = await Promise.all([
     loadTeamTimeline(supabase, t.id),
     supabase.rpc("list_technicians"),
     supabase
@@ -85,7 +92,10 @@ async function TicketDetail({ params }: { params: Promise<{ number: string }> })
       .eq("ticket_id", t.id)
       .eq("status", "pending")
       .maybeSingle(),
+    loadEscalation(supabase, t.id),
+    supabase.rpc("list_engineers"),
   ]);
+  const engineers = (engs ?? []) as EngineerOption[];
   const technicians = (techs ?? []) as TechnicianOption[];
   const transfer = request as unknown as { id: string; reason: string; requester: { full_name: string } | null } | null;
 
@@ -161,7 +171,7 @@ async function TicketDetail({ params }: { params: Promise<{ number: string }> })
             />
           </Card>
 
-          {(transfer || !final || t.status === "closed") && (
+          {(transfer || (!final && !escalated) || t.status === "closed") && (
             <Card className="flex flex-col gap-md">
               <h2 className="font-display text-body-lg font-bold">التوزيع</h2>
               {transfer && (
@@ -178,8 +188,17 @@ async function TicketDetail({ params }: { params: Promise<{ number: string }> })
                 )}
                 {t.status === "closed" && <ReopenButton ticketId={t.id} />}
               </div>
-              {escalated && <p className="text-label-md text-on-surface-variant">البلاغ مُصعّد للمهندسين.</p>}
             </Card>
+          )}
+
+          {escalation && (
+            <EscalationCard escalation={escalation} helpers={helpers} engineerName={t.engineer?.full_name}>
+              {escalated && (
+                <div>
+                  <AssignEngineerButton ticketId={t.id} currentEngineerId={t.primary_engineer_id} engineers={engineers} />
+                </div>
+              )}
+            </EscalationCard>
           )}
 
           <Card>

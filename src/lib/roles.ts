@@ -56,7 +56,7 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { href: "/technician/history", label: "السجل", icon: "history" },
   ],
   engineer: [
-    { href: "/engineer", label: "لوحة التحكم", icon: "home" },
+    { href: "/engineer", label: "التصعيدات", icon: "home" },
     { href: "/engineer/distribution", label: "توزيع البلاغات", icon: "ticket" },
     { href: "/engineer/users", label: "حسابات المبلّغين والفنيين", icon: "users" },
     { href: "/engineer/locations", label: "المباني والمواقع وQR", icon: "qr" },

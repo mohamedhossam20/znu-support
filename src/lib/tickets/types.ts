@@ -125,6 +125,20 @@ export const NEXT_STEP: Partial<Record<TicketStatus, { to: TicketStatus; label: 
   accepted: { to: "on_the_way", label: "في الطريق" },
   on_the_way: { to: "started", label: "بدء العمل" },
   started: { to: "closed", label: "تم الحل وإغلاق البلاغ" },
+  eng_assigned: { to: "eng_on_the_way", label: "في الطريق" },
+  eng_on_the_way: { to: "eng_started", label: "بدء العمل" },
+  eng_started: { to: "closed", label: "تم الحل وإغلاق البلاغ" },
+};
+
+/** The engineers' part of the path (Planning §12). */
+export const ESCALATION_STATUSES: readonly TicketStatus[] = ["escalated", "eng_assigned", "eng_on_the_way", "eng_started"];
+export const ENGINEER_WORKING: readonly TicketStatus[] = ["eng_assigned", "eng_on_the_way", "eng_started"];
+
+export const HELPER_STATUS_LABELS: Record<string, string> = {
+  pending: "بانتظار الرد",
+  accepted: "قَبِل المساعدة",
+  rejected: "رفض المساعدة",
+  cancelled: "انتهت المشاركة",
 };
 
 /** Why a ticket waits in the unassigned queue (DESIGN.md §6). */

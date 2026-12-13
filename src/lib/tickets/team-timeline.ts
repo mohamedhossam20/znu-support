@@ -11,7 +11,7 @@ type Actor = { actor: { full_name: string } | null };
  * internal notes and transfer requests. RLS decides what each role may read.
  */
 export async function loadTeamTimeline(supabase: Supabase, ticketId: string): Promise<TimelineItem[]> {
-  const [{ data: history }, { data: messages }, { data: revisions }, { data: notes }, { data: transfers }] = await Promise.all([
+  const [{ data: history }, { data: messages }, { data: revisions }, { data: notes }, { data: transfers }, { data: helpers }] = await Promise.all([
     supabase
       .from("status_history")
       .select("from_status, to_status, reason, is_override, created_at, actor_id, actor:profiles!status_history_actor_id_fkey(full_name)")
@@ -34,6 +34,12 @@ export async function loadTeamTimeline(supabase: Supabase, ticketId: string): Pr
         "reason, status, decision_reason, created_at, decided_at, actor:profiles!transfer_requests_requested_by_fkey(full_name), decider:profiles!transfer_requests_decided_by_fkey(full_name)",
       )
       .eq("ticket_id", ticketId),
+    supabase
+      .from("engineer_support_requests")
+      .select(
+        "status, cancel_reason, created_at, responded_at, cancelled_at, actor:profiles!engineer_support_requests_primary_engineer_id_fkey(full_name), helper:profiles!engineer_support_requests_helper_engineer_id_fkey(full_name)",
+      )
+      .eq("ticket_id", ticketId),
   ]);
 
   type H = Actor & { actor_id: string | null; from_status: TicketStatus | null; to_status: TicketStatus; reason: string | null; is_override: boolean; created_at: string };
@@ -46,6 +52,15 @@ export async function loadTeamTimeline(supabase: Supabase, ticketId: string): Pr
     created_at: string;
     decided_at: string | null;
     decider: { full_name: string } | null;
+  };
+
+  type S = Actor & {
+    status: string;
+    cancel_reason: string | null;
+    created_at: string;
+    responded_at: string | null;
+    cancelled_at: string | null;
+    helper: { full_name: string } | null;
   };
 
   const items: TimelineItem[] = [
@@ -78,6 +93,18 @@ export async function loadTeamTimeline(supabase: Supabase, ticketId: string): Pr
           ]
         : []),
     ]),
+    ...((helpers ?? []) as unknown as S[]).flatMap((r) => {
+      const helper = r.helper?.full_name ?? "مهندس";
+      return [
+        { at: r.created_at, title: `طلب مهندس مساعد: ${helper}`, actor: r.actor?.full_name },
+        ...(r.responded_at
+          ? [{ at: r.responded_at, title: r.status === "rejected" ? "رفض طلب المساعدة" : "قَبِل طلب المساعدة", actor: helper }]
+          : []),
+        ...(r.cancelled_at
+          ? [{ at: r.cancelled_at, title: "انتهت مشاركة المهندس المساعد", actor: null, body: r.cancel_reason ? `السبب: ${r.cancel_reason}` : null }]
+          : []),
+      ];
+    }),
   ];
   return items.sort((a, b) => a.at.localeCompare(b.at));
 }

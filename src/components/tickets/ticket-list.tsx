@@ -31,6 +31,8 @@ export type TicketRow = {
   ticket_issue_items: { category_name_snap: string }[];
   /** Extra line under the ticket, e.g. a transfer request's reason. */
   note?: string;
+  /** Extra warning badge, e.g. an escalation nobody accepted in time. */
+  flag?: string;
 };
 
 export function TicketList({
@@ -64,6 +66,7 @@ export function TicketList({
                     <Badge tone={STATUS_TONES[t.status]}>{STATUS_LABELS[t.status]}</Badge>
                     {t.priority === "urgent" && <Badge tone="error">{PRIORITY_LABELS.urgent}</Badge>}
                     {isLate(t) && <Badge tone="error">متأخر</Badge>}
+                    {t.flag && <Badge tone="error">{t.flag}</Badge>}
                     {t.status === "new" && t.queued_reason && <Badge tone="neutral">{QUEUED_LABELS[t.queued_reason]}</Badge>}
                   </p>
                   <p className="text-body-md truncate">{t.ticket_issue_items.map((i) => i.category_name_snap).join("، ")}</p>

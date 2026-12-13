@@ -3,6 +3,7 @@
 #   T2: 50 tickets created at the same moment get 50 different numbers.
 #   T6: 10 requests at the same moment for the same issue at the same place: exactly one ticket.
 #   D8: 20 Round Robin assignments at the same moment share the turns evenly (no technician twice in a row).
+#   E2: 10 engineers accept the same escalation at the same moment: exactly one wins.
 # Each request is its own psql connection. Test data is removed at the end.
 #
 # Local:  npm run db:test:concurrency   (uses the Supabase Docker container)
@@ -23,11 +24,14 @@ bld="CC$tag"
 org="اختبار التزامن"
 techs=(00000000-0000-0000-00cc-000000000011 00000000-0000-0000-00cc-000000000012 00000000-0000-0000-00cc-000000000013 00000000-0000-0000-00cc-000000000014)
 techs_sql=$(printf "'%s'," "${techs[@]}"); techs_sql=${techs_sql%,}
+engs=($(for i in $(seq 21 30); do printf '00000000-0000-0000-00cc-0000000000%s ' "$i"; done))
+engs_sql=$(printf "'%s'," "${engs[@]}"); engs_sql=${engs_sql%,}
 
 cleanup() {
   run <<SQL >/dev/null
 delete from public.ticket_issue_items where location_id in (select l.id from public.locations l join public.floors f on f.id = l.floor_id join public.buildings b on b.id = f.building_id where b.code = '$bld');
 delete from public.status_history where ticket_id in (select id from public.tickets where reporter_id = '$rep');
+delete from public.escalations where ticket_id in (select id from public.tickets where reporter_id = '$rep');
 delete from public.assignments where ticket_id in (select id from public.tickets where reporter_id = '$rep');
 delete from public.tickets where reporter_id = '$rep';
 -- Give back the numbers this test used, so the next real ticket continues normally.
@@ -36,7 +40,7 @@ delete from public.locations where floor_id in (select f.id from public.floors f
 delete from public.floors where building_id in (select id from public.buildings where code = '$bld');
 delete from public.buildings where code = '$bld';
 update public.profiles set is_active = false where id = '$rep';
-update public.profiles set is_active = false where id in ($techs_sql);
+update public.profiles set is_active = false where id in ($techs_sql) or id in ($engs_sql);
 delete from auth.sessions where user_id in ($techs_sql);
 delete from public.closures where name = '$org $tag';
 update public.org_units set is_active = false where name = '$org';
@@ -58,6 +62,17 @@ insert into public.locations (floor_id, name, type)
 select f.id, 'اختبار موقع ' || n, 'room' from public.floors f join public.buildings b on b.id = f.building_id, generate_series(1, 71) n
 where b.code = '$bld';
 SQL
+for i in "${!engs[@]}"; do
+  e=${engs[$i]}
+  run <<SQL >/dev/null
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
+values ('$e', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'concurrency-e$i@test.local', '', now(), '{}', '{}', now(), now())
+on conflict (id) do nothing;
+insert into public.profiles (id, full_name, username, email, role)
+values ('$e', 'اختبار مهندس تزامن $i', 'test.concurrency.e$i', 'concurrency-e$i@test.local', 'engineer')
+on conflict (id) do update set is_active = true;
+SQL
+done
 for i in "${!techs[@]}"; do
   t=${techs[$i]}
   run <<SQL >/dev/null
@@ -126,6 +141,34 @@ read -r d8_assigned d8_min d8_max d8_techs d8_available <<<"$(run -F ' ' -c "
 echo "D8: $d8_assigned of 20 assigned to $d8_techs technicians ($d8_available available), $d8_min to $d8_max each"
 
 errors=$(cat "$out"/* | grep -i -E 'error|fatal' || true)
+
+# E2: one of the D8 tickets is escalated, then 10 engineers accept it at once.
+esc=$(echo $ids | cut -d' ' -f1)
+run <<SQL >/dev/null
+select set_config('app.status_override', 'on', false);
+update public.tickets set status = 'escalated', started_at = now(), escalated_at = now() where id = '$esc';
+insert into public.escalations (ticket_id, escalated_by, reason, steps_attempted, results)
+select id, assigned_technician_id, 'اختبار التزامن', 'اختبار', 'اختبار' from public.tickets where id = '$esc';
+SQL
+e2=$(mktemp -d)
+for e in "${engs[@]}"; do
+  run <<SQL > "$e2/$e" 2>&1 &
+begin;
+select set_config('role', 'authenticated', true), set_config('request.jwt.claims', '{"sub":"$e","role":"authenticated"}', true);
+select public.claim_escalation('$esc');
+commit;
+SQL
+done
+wait
+e2_taken=$(grep -l 'escalation_taken' "$e2"/* | wc -l)
+# Requests that failed for any other reason than "taken".
+e2_other=$( (grep -L 'escalation_taken' "$e2"/* || true) | xargs -r grep -l -i -E 'error|fatal' | wc -l || true)
+rm -rf "$e2"
+read -r e2_claimed e2_rows <<<"$(run -F ' ' -c "
+  select (select count(*) from public.escalations where ticket_id = '$esc' and status = 'claimed'),
+         (select count(*) from public.assignments where ticket_id = '$esc' and assignee_role = 'engineer')")"
+e2_won=$(run -c "select count(*) from public.tickets where id = '$esc' and status = 'eng_assigned' and primary_engineer_id in ($engs_sql)")
+echo "E2: $((10 - e2_taken)) of 10 engineers accepted, $e2_taken told it is taken; claimed escalations: $e2_claimed, engineer assignments: $e2_rows" 
 rm -rf "$out"
 
 fail=0
@@ -133,6 +176,7 @@ fail=0
 [[ "$created" == 1 && "$dups" == 9 ]] || { echo "FAIL T6"; fail=1; }
 expected_techs=$(( d8_available < 20 ? d8_available : 20 ))
 [[ "$d8_assigned" == 20 && $((d8_max - d8_min)) -le 1 && "$d8_techs" == "$expected_techs" ]] || { echo "FAIL D8"; fail=1; }
+[[ "$e2_taken" == 9 && "$e2_other" == 0 && "$e2_claimed" == 1 && "$e2_rows" == 1 && "$e2_won" == 1 ]] || { echo "FAIL E2"; fail=1; }
 [[ -z "$errors" ]] || { echo "FAIL: errors"; echo "$errors"; fail=1; }
 [[ $fail == 0 ]] && echo "Result: PASS"
 exit $fail

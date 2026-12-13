@@ -17,7 +17,7 @@ function firstIssue(e: z.ZodError, values: Record<string, string>): ActionState 
 const refresh = () => {
   revalidatePath("/technician", "layout");
   revalidatePath("/admin/tickets", "layout");
-  revalidatePath("/engineer/distribution");
+  revalidatePath("/engineer", "layout");
   revalidatePath("/track");
 };
 
@@ -37,10 +37,10 @@ async function rpc(fn: string, args: Record<string, unknown>, values: Record<str
 // Technician (Planning §10)
 // ---------------------------------------------------------------------------
 
-const NEXT_STEPS = ["accepted", "on_the_way", "started", "closed"] as const;
+const NEXT_STEPS = ["accepted", "on_the_way", "started", "closed", "eng_on_the_way", "eng_started"] as const;
 
 export async function advanceTicketAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  await requireRole("technician");
+  await requireRole("technician", "engineer");
   const values = read(formData, ["ticketId", "to"]);
   const parsed = z.object({ ticketId: id, to: z.enum(NEXT_STEPS) }).safeParse(values);
   if (!parsed.success) return { message: "خطوة غير صحيحة.", values };
@@ -63,6 +63,60 @@ export async function addNoteAction(_prev: ActionState, formData: FormData): Pro
     .safeParse(values);
   if (!parsed.success) return firstIssue(parsed.error, values);
   return rpc("add_internal_note", { p_ticket_id: parsed.data.ticketId, p_body: parsed.data.body }, values, "تمت إضافة الملاحظة.");
+}
+
+/** Planning §12.1: after "started", with the reason, the steps tried and what happened. */
+export async function escalateAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("technician");
+  const values = read(formData, ["ticketId", "reason", "steps", "results"]);
+  const text = (label: string, max: number) =>
+    z.string().trim().min(3, `اكتب ${label} (3 أحرف على الأقل)`).max(max, `${label} ${max} حرف بحد أقصى`);
+  const parsed = z
+    .object({ ticketId: id, reason: text("سبب التصعيد", 1000), steps: text("الخطوات التي جربتها", 2000), results: text("النتيجة", 2000) })
+    .safeParse(values);
+  if (!parsed.success) return firstIssue(parsed.error, values);
+  const v = parsed.data;
+  return rpc(
+    "escalate_ticket",
+    { p_ticket_id: v.ticketId, p_reason: v.reason, p_steps: v.steps, p_results: v.results },
+    values,
+    "تم تصعيد البلاغ للمهندسين.",
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Engineers (Planning §12.2–§12.5)
+// ---------------------------------------------------------------------------
+
+export async function claimEscalationAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("engineer");
+  const values = read(formData, ["ticketId"]);
+  if (!id.safeParse(values.ticketId).success) return { message: "بلاغ غير صحيح." };
+  return rpc("claim_escalation", { p_ticket_id: values.ticketId }, values, "أصبحت المسؤول عن هذا البلاغ.");
+}
+
+export async function requestHelperAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("engineer");
+  const values = read(formData, ["ticketId", "helperId"]);
+  const parsed = z.object({ ticketId: id, helperId: z.uuid("اختر المهندس") }).safeParse(values);
+  if (!parsed.success) return firstIssue(parsed.error, values);
+  return rpc("request_helper", { p_ticket_id: parsed.data.ticketId, p_helper_id: parsed.data.helperId }, values, "تم إرسال طلب المساعدة.");
+}
+
+export async function respondHelperAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("engineer");
+  const values = read(formData, ["requestId", "answer"]);
+  if (!id.safeParse(values.requestId).success) return { message: "طلب غير صحيح." };
+  const accept = values.answer === "accept";
+  return rpc("respond_helper", { p_request_id: values.requestId, p_accept: accept }, values, accept ? "قبلت طلب المساعدة." : "تم رفض الطلب.");
+}
+
+export async function cancelHelperAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("engineer");
+  const values = read(formData, ["requestId", "reason"]);
+  const parsed = z.object({ requestId: id, reason }).safeParse(values);
+  if (!parsed.success) return firstIssue(parsed.error, values);
+  return rpc("cancel_helper", { p_request_id: parsed.data.requestId, p_reason: parsed.data.reason }, values, "انتهت مشاركة المهندس المساعد.");
 }
 
 // ---------------------------------------------------------------------------
@@ -103,6 +157,20 @@ export async function decideTransferAction(_prev: ActionState, formData: FormDat
     },
     values,
     approve ? "تمت الموافقة على النقل." : "تم رفض طلب النقل.",
+  );
+}
+
+/** Planning §12.3, §12.6: assign a waiting escalation, or move an accepted one with a reason. */
+export async function assignEngineerAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("super_admin");
+  const values = read(formData, ["ticketId", "engineerId", "reason"]);
+  const parsed = z.object({ ticketId: id, engineerId: z.uuid("اختر المهندس"), reason: optionalReason }).safeParse(values);
+  if (!parsed.success) return firstIssue(parsed.error, values);
+  return rpc(
+    "admin_assign_engineer",
+    { p_ticket_id: parsed.data.ticketId, p_engineer_id: parsed.data.engineerId, p_reason: parsed.data.reason || null },
+    values,
+    "تم إسناد البلاغ للمهندس.",
   );
 }
 

@@ -5,13 +5,19 @@ import type { ActionState } from "@/lib/errors";
 import {
   addNoteAction,
   advanceTicketAction,
+  assignEngineerAction,
   assignTicketAction,
+  cancelHelperAction,
+  claimEscalationAction,
+  escalateAction,
+  requestHelperAction,
+  respondHelperAction,
   decideTransferAction,
   reopenTicketAction,
   requestTransferAction,
 } from "@/lib/tickets/workflow-actions";
 import { NEXT_STEP, type TicketStatus } from "@/lib/tickets/types";
-import { Alert, Button, SelectField, TextAreaField } from "@/components/ui";
+import { Alert, Button, SelectField, TextAreaField, buttonClass } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { DialogButton, useDialogAction } from "@/components/tickets/ticket-actions";
 
@@ -309,6 +315,244 @@ function ReopenForm({ ticketId, onDone }: { ticketId: string; onDone: () => void
       />
       <div>
         <SubmitButton pendingText="جارٍ الحفظ…">إعادة الفتح</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+export type EngineerOption = { id: string; full_name: string; active_escalations: number };
+
+function EngineerSelect({
+  engineers,
+  exclude,
+  name,
+  label,
+  defaultValue,
+  error,
+}: {
+  engineers: EngineerOption[];
+  exclude: (string | null)[];
+  name: string;
+  label: string;
+  defaultValue?: string;
+  error?: string;
+}) {
+  return (
+    <SelectField label={label} name={name} defaultValue={defaultValue ?? ""} error={error}>
+      <option value="" disabled>
+        اختر المهندس
+      </option>
+      {engineers
+        .filter((e) => !exclude.includes(e.id))
+        .map((e) => (
+          <option key={e.id} value={e.id}>
+            {e.full_name} ({e.active_escalations} تصعيد جارٍ)
+          </option>
+        ))}
+    </SelectField>
+  );
+}
+
+/** Planning §12.1: the technician escalates after "started", with three required fields. */
+export function EscalateButton({ ticketId }: { ticketId: string }) {
+  return (
+    <DialogButton label="تصعيد للمهندسين" title="تصعيد البلاغ للمهندسين">
+      {(close) => <EscalateForm ticketId={ticketId} onDone={close} />}
+    </DialogButton>
+  );
+}
+
+function EscalateForm({ ticketId, onDone }: { ticketId: string; onDone: () => void }) {
+  const [state, action] = useDialogAction(escalateAction, onDone);
+  const v = state.values ?? {};
+  const e = state.fieldErrors ?? {};
+  return (
+    <form action={action} className="flex flex-col gap-md" noValidate>
+      {state.message && !state.ok && <Alert tone="error">{state.message}</Alert>}
+      <Alert tone="info">يذهب البلاغ لقائمة التصعيد المشتركة، وأول مهندس يقبله يصبح مسؤولًا عنه.</Alert>
+      <input type="hidden" name="ticketId" value={ticketId} />
+      <TextAreaField label="سبب التصعيد" name="reason" rows={2} maxLength={1000} required defaultValue={v.reason} error={e.reason} />
+      <TextAreaField label="الخطوات التي جربتها" name="steps" rows={3} maxLength={2000} required defaultValue={v.steps} error={e.steps} />
+      <TextAreaField label="النتيجة" name="results" rows={2} maxLength={2000} required defaultValue={v.results} error={e.results} />
+      <div>
+        <SubmitButton pendingText="جارٍ التصعيد…">تأكيد التصعيد</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/** Planning §12.2: first to accept wins. */
+export function ClaimButton({ ticketId }: { ticketId: string }) {
+  const [state, action] = useActionState<ActionState, FormData>(claimEscalationAction, {});
+  return (
+    <form action={action} className="flex flex-col gap-xs">
+      {state.message && !state.ok && <Alert tone="error">{state.message}</Alert>}
+      <input type="hidden" name="ticketId" value={ticketId} />
+      <div>
+        <SubmitButton pendingText="جارٍ القبول…">قبول التصعيد</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/** Planning §12.5: the primary engineer asks one helper, after starting work. */
+export function HelperRequestButton({
+  ticketId,
+  selfId,
+  engineers,
+}: {
+  ticketId: string;
+  selfId: string;
+  engineers: EngineerOption[];
+}) {
+  return (
+    <DialogButton label="طلب مهندس مساعد" title="طلب مهندس مساعد">
+      {(close) => <HelperRequestForm ticketId={ticketId} selfId={selfId} engineers={engineers} onDone={close} />}
+    </DialogButton>
+  );
+}
+
+function HelperRequestForm({
+  ticketId,
+  selfId,
+  engineers,
+  onDone,
+}: {
+  ticketId: string;
+  selfId: string;
+  engineers: EngineerOption[];
+  onDone: () => void;
+}) {
+  const [state, action] = useDialogAction(requestHelperAction, onDone);
+  if (!engineers.some((e) => e.id !== selfId)) {
+    return <Alert tone="info">لا يوجد مهندس آخر نشط الآن لطلب مساعدته.</Alert>;
+  }
+  return (
+    <form action={action} className="flex flex-col gap-md" noValidate>
+      {state.message && !state.ok && <Alert tone="error">{state.message}</Alert>}
+      <Alert tone="info">المساعد يقرأ البلاغ ويكتب ملاحظات، لكنه لا يغيّر الحالة ولا يغلق البلاغ.</Alert>
+      <input type="hidden" name="ticketId" value={ticketId} />
+      <EngineerSelect
+        engineers={engineers}
+        exclude={[selfId]}
+        name="helperId"
+        label="المهندس المساعد"
+        defaultValue={state.values?.helperId}
+        error={state.fieldErrors?.helperId}
+      />
+      <div>
+        <SubmitButton pendingText="جارٍ الإرسال…">إرسال الطلب</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/** The asked engineer accepts or rejects. */
+export function HelperResponse({ requestId }: { requestId: string }) {
+  const [state, action] = useActionState<ActionState, FormData>(respondHelperAction, {});
+  return (
+    <form action={action} className="flex flex-col gap-xs">
+      {state.message && !state.ok && <Alert tone="error">{state.message}</Alert>}
+      <input type="hidden" name="requestId" value={requestId} />
+      <div className="flex flex-wrap gap-sm">
+        <button type="submit" name="answer" value="accept" className={buttonClass("primary")}>
+          قبول المساعدة
+        </button>
+        <button type="submit" name="answer" value="reject" className={buttonClass("secondary")}>
+          رفض
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function CancelHelperButton({ requestId, pending }: { requestId: string; pending: boolean }) {
+  return (
+    <DialogButton label={pending ? "سحب الطلب" : "إنهاء مشاركة المساعد"} title="إنهاء مشاركة المهندس المساعد" variant="danger">
+      {(close) => <CancelHelperForm requestId={requestId} onDone={close} />}
+    </DialogButton>
+  );
+}
+
+function CancelHelperForm({ requestId, onDone }: { requestId: string; onDone: () => void }) {
+  const [state, action] = useDialogAction(cancelHelperAction, onDone);
+  return (
+    <form action={action} className="flex flex-col gap-md" noValidate>
+      {state.message && !state.ok && <Alert tone="error">{state.message}</Alert>}
+      <input type="hidden" name="requestId" value={requestId} />
+      <TextAreaField
+        label="السبب"
+        name="reason"
+        rows={3}
+        maxLength={500}
+        required
+        defaultValue={state.values?.reason}
+        error={state.fieldErrors?.reason}
+      />
+      <div>
+        <SubmitButton variant="danger" pendingText="جارٍ الحفظ…">
+          تأكيد
+        </SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/** Planning §12.3, §12.6: the admin assigns a waiting escalation or moves an accepted one. */
+export function AssignEngineerButton({
+  ticketId,
+  currentEngineerId,
+  engineers,
+}: {
+  ticketId: string;
+  currentEngineerId: string | null;
+  engineers: EngineerOption[];
+}) {
+  const move = Boolean(currentEngineerId);
+  return (
+    <DialogButton label={move ? "نقل لمهندس آخر" : "إسناد لمهندس"} title={move ? "نقل البلاغ لمهندس آخر" : "إسناد التصعيد لمهندس"}>
+      {(close) => <AssignEngineerForm ticketId={ticketId} currentEngineerId={currentEngineerId} engineers={engineers} onDone={close} />}
+    </DialogButton>
+  );
+}
+
+function AssignEngineerForm({
+  ticketId,
+  currentEngineerId,
+  engineers,
+  onDone,
+}: {
+  ticketId: string;
+  currentEngineerId: string | null;
+  engineers: EngineerOption[];
+  onDone: () => void;
+}) {
+  const [state, action] = useDialogAction(assignEngineerAction, onDone);
+  const move = Boolean(currentEngineerId);
+  return (
+    <form action={action} className="flex flex-col gap-md" noValidate>
+      {state.message && !state.ok && <Alert tone="error">{state.message}</Alert>}
+      {move && <Alert tone="info">يكمل المهندس الجديد من نفس المرحلة، ويبقى سجل البلاغ كما هو.</Alert>}
+      <input type="hidden" name="ticketId" value={ticketId} />
+      <EngineerSelect
+        engineers={engineers}
+        exclude={[currentEngineerId]}
+        name="engineerId"
+        label="المهندس"
+        defaultValue={state.values?.engineerId}
+        error={state.fieldErrors?.engineerId}
+      />
+      <TextAreaField
+        label={move ? "سبب النقل" : "ملاحظة (اختياري)"}
+        name="reason"
+        rows={3}
+        maxLength={500}
+        required={move}
+        defaultValue={state.values?.reason}
+        error={state.fieldErrors?.reason}
+      />
+      <div>
+        <SubmitButton pendingText="جارٍ الإسناد…">{move ? "نقل" : "إسناد"}</SubmitButton>
       </div>
     </form>
   );

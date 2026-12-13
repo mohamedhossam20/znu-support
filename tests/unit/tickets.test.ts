@@ -7,6 +7,7 @@ import {
   TICKET_STATUSES,
   formatDateTime,
   normalizeTicketNumber,
+  ESCALATION_STATUSES,
   NEXT_STEP,
   isLate,
 } from "@/lib/tickets/types";
@@ -69,5 +70,18 @@ describe("technician workflow", () => {
     expect(isLate({ status: "accepted", response_alert_sent_at: at })).toBe(true);
     expect(isLate({ status: "on_the_way", response_alert_sent_at: at })).toBe(false);
     expect(isLate({ status: "assigned", response_alert_sent_at: null })).toBe(false);
+  });
+});
+
+describe("engineer workflow", () => {
+  it("walks the engineer from accepted to closed, one step at a time", () => {
+    expect(NEXT_STEP.escalated).toBeUndefined();
+    expect(NEXT_STEP.eng_assigned?.to).toBe("eng_on_the_way");
+    expect(NEXT_STEP.eng_on_the_way?.to).toBe("eng_started");
+    expect(NEXT_STEP.eng_started?.to).toBe("closed");
+  });
+
+  it("hides every escalation step from the reporter", () => {
+    for (const s of ESCALATION_STATUSES) expect(REPORTER_STATUS_LABELS[s]).toBe(REPORTER_STATUS_LABELS.started);
   });
 });

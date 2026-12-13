@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import { OPEN_STATUSES, normalizeTicketNumber } from "@/lib/tickets/types";
+import { ESCALATION_STATUSES, OPEN_STATUSES, normalizeTicketNumber } from "@/lib/tickets/types";
 import { PageSkeleton, PageTitle, buttonClass, cx } from "@/components/ui";
 import { TICKET_LIST_COLUMNS, TicketList, type TicketRow } from "@/components/tickets/ticket-list";
 
@@ -13,6 +13,7 @@ const VIEWS = {
   open: "المفتوحة",
   unassigned: "غير المسندة",
   transfers: "طلبات النقل",
+  escalations: "التصعيدات",
   closed: "المغلقة",
   cancelled: "الملغاة",
   all: "الكل",
@@ -22,8 +23,7 @@ const PAGE_SIZE = 50;
 
 /**
  * Ticket management for the Super Admin (screen 2): every ticket by state, the unassigned
- * queue (§11.4) and pending transfer requests (§10), with search by number.
- * The escalation tab comes with Phase 5.
+ * queue (§11.4), pending transfer requests (§10) and escalations (§12), with search by number.
  */
 async function TicketsContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireRole("super_admin");
@@ -47,20 +47,27 @@ async function TicketsContent({ searchParams }: { searchParams: Promise<Record<s
 
   let query = supabase
     .from("tickets")
-    .select(TICKET_LIST_COLUMNS, { count: "exact" })
+    .select(`${TICKET_LIST_COLUMNS}, escalations(status, alert_sent_at)`, { count: "exact" })
     .order("created_at", { ascending: view !== "unassigned" ? false : true })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (view === "open") query = query.in("status", OPEN_STATUSES);
   if (view === "unassigned") query = query.eq("status", "new");
+  if (view === "escalations") query = query.in("status", ESCALATION_STATUSES);
   if (view === "transfers") query = query.in("id", pending.length ? pending.map((r) => r.ticket_id) : ["00000000-0000-0000-0000-000000000000"]);
   if (view === "closed") query = query.eq("status", "closed");
   if (view === "cancelled") query = query.eq("status", "cancelled");
   if (q) query = query.ilike("ticket_number", `%${q.replace(/[%_\\]/g, "")}%`);
 
   const { data, count } = await query;
-  const rows = ((data ?? []) as unknown as TicketRow[]).map((t) => {
+  type Esc = { status: string; alert_sent_at: string | null };
+  const rows = ((data ?? []) as unknown as (TicketRow & { escalations: Esc[] })[]).map((t) => {
     const r = pending.find((p) => p.ticket_id === t.id);
-    return r ? { ...t, note: `طلب نقل من ${r.requester?.full_name ?? ""}: ${r.reason}` } : t;
+    const late = t.escalations.some((e) => e.status === "pending" && e.alert_sent_at);
+    return {
+      ...t,
+      note: r ? `طلب نقل من ${r.requester?.full_name ?? ""}: ${r.reason}` : undefined,
+      flag: late ? "تصعيد لم يُقبل خلال 10 دقائق" : undefined,
+    };
   });
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
   const link = (p: Partial<{ view: View; page: number }>) => {
@@ -123,7 +130,7 @@ async function TicketsContent({ searchParams }: { searchParams: Promise<Record<s
           rows={rows}
           href={(t) => `/admin/tickets/${t.ticket_number}`}
           show={view === "unassigned" ? "reporter" : "technician"}
-          empty={view === "unassigned" ? "لا توجد بلاغات بانتظار الإسناد." : view === "transfers" ? "لا توجد طلبات نقل معلّقة." : "لا توجد بلاغات هنا."}
+          empty={view === "unassigned" ? "لا توجد بلاغات بانتظار الإسناد." : view === "transfers" ? "لا توجد طلبات نقل معلّقة." : view === "escalations" ? "لا توجد تصعيدات مفتوحة." : "لا توجد بلاغات هنا."}
         />
 
         {pages > 1 && (
