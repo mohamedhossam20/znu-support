@@ -39,7 +39,8 @@ export type IconName =
   | "add"
   | "settings"
   | "history"
-  | "schedule";
+  | "schedule"
+  | "bell";
 
 /**
  * Sidebar per role (DESIGN.md §7). Only screens that exist are listed;
@@ -50,25 +51,32 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { href: "/home", label: "الرئيسية", icon: "home" },
     { href: "/new-ticket", label: "إنشاء بلاغ", icon: "ticket" },
     { href: "/track", label: "متابعة بلاغ", icon: "search" },
+    { href: "/notifications", label: "الإشعارات", icon: "bell" },
   ],
   technician: [
     { href: "/technician", label: "بلاغاتي الحالية", icon: "home" },
     { href: "/technician/history", label: "السجل", icon: "history" },
+    { href: "/search", label: "البحث", icon: "search" },
+    { href: "/notifications", label: "الإشعارات", icon: "bell" },
   ],
   engineer: [
     { href: "/engineer", label: "التصعيدات", icon: "home" },
     { href: "/engineer/distribution", label: "توزيع البلاغات", icon: "ticket" },
+    { href: "/search", label: "البحث", icon: "search" },
     { href: "/engineer/users", label: "حسابات المبلّغين والفنيين", icon: "users" },
     { href: "/engineer/locations", label: "المباني والمواقع وQR", icon: "qr" },
+    { href: "/notifications", label: "الإشعارات", icon: "bell" },
   ],
   super_admin: [
     { href: "/admin", label: "لوحة التحكم", icon: "home" },
     { href: "/admin/tickets", label: "إدارة التذاكر", icon: "ticket" },
+    { href: "/search", label: "البحث", icon: "search" },
     { href: "/new-ticket", label: "إنشاء بلاغ نيابةً عن مستخدم", icon: "add" },
     { href: "/admin/users", label: "المستخدمون والصلاحيات", icon: "users" },
     { href: "/admin/locations", label: "المباني والمواقع وQR", icon: "qr" },
     { href: "/admin/org-units", label: "الكليات والإدارات", icon: "building" },
     { href: "/admin/settings/schedule", label: "مواعيد العمل", icon: "schedule" },
+    { href: "/notifications", label: "الإشعارات", icon: "bell" },
   ],
 };
 

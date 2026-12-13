@@ -3,6 +3,8 @@ const MESSAGES: Record<string, string> = {
   not_authorized: "ليس لديك صلاحية لتنفيذ هذه العملية.",
   maintenance: "النظام في وضع الصيانة حاليًا. يمكنك المتابعة والقراءة فقط.",
   not_found: "العنصر غير موجود.",
+  mandatory_notification: "هذا الإشعار إجباري ولا يمكن إيقافه.",
+  invalid_subscription: "تعذر تفعيل إشعارات المتصفح على هذا الجهاز.",
   last_admin: "لا يمكن تنفيذ العملية: يجب أن يبقى مشرف عام واحد نشط على الأقل.",
   cannot_change_self: "لا يمكنك تعطيل حسابك بنفسك.",
   invalid_org_unit: "الكلية أو الإدارة المختارة غير متاحة.",

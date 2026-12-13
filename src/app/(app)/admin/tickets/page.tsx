@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { ESCALATION_STATUSES, OPEN_STATUSES, normalizeTicketNumber } from "@/lib/tickets/types";
+import { searchTerm } from "@/lib/search";
 import { PageSkeleton, PageTitle, buttonClass, cx } from "@/components/ui";
 import { TICKET_LIST_COLUMNS, TicketList, type TicketRow } from "@/components/tickets/ticket-list";
 
@@ -31,6 +32,23 @@ async function TicketsContent({ searchParams }: { searchParams: Promise<Record<s
   const view: View = typeof params.view === "string" && params.view in VIEWS ? (params.view as View) : "open";
   const q = typeof params.q === "string" ? normalizeTicketNumber(params.q) : "";
   const page = Math.max(1, Number(params.page) || 1);
+  // Multi-filters (§14.2), kept across tabs and pages.
+  const uuid = /^[0-9a-f-]{36}$/i;
+  const day = /^\d{4}-\d{2}-\d{2}$/;
+  const pick = (k: string, re?: RegExp) => {
+    const v = typeof params[k] === "string" ? (params[k] as string) : "";
+    return re ? (re.test(v) ? v : "") : searchTerm(v);
+  };
+  const filters = {
+    reporter: pick("reporter"),
+    place: pick("place"),
+    category: pick("category", uuid),
+    technician: pick("technician", uuid),
+    engineer: pick("engineer", uuid),
+    from: pick("from", day),
+    to: pick("to", day),
+  };
+  const filtered = Object.values(filters).some(Boolean);
 
   const supabase = await createClient();
   // Pending transfer requests, oldest first; their tickets are listed with the reason.
@@ -45,9 +63,19 @@ async function TicketsContent({ searchParams }: { searchParams: Promise<Record<s
   type Req = { ticket_id: string; reason: string; requester: { full_name: string } | null };
   const pending = (requests ?? []) as unknown as Req[];
 
+  const [{ data: categories }, { data: staff }] = await Promise.all([
+    supabase.from("issue_categories").select("id, name").order("sort_order"),
+    supabase.from("profiles").select("id, full_name, role").in("role", ["technician", "engineer"]).order("full_name"),
+  ]);
+  const people = (staff ?? []) as { id: string; full_name: string; role: string }[];
+
+  const extra = [
+    filters.category && "cat:ticket_issue_items!inner(category_id)",
+    filters.reporter && "rep:profiles!tickets_reporter_id_fkey!inner(full_name)",
+  ].filter(Boolean);
   let query = supabase
     .from("tickets")
-    .select(`${TICKET_LIST_COLUMNS}, escalations(status, alert_sent_at)`, { count: "exact" })
+    .select([TICKET_LIST_COLUMNS, "escalations(status, alert_sent_at)", ...extra].join(", "), { count: "exact" })
     .order("created_at", { ascending: view !== "unassigned" ? false : true })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (view === "open") query = query.in("status", OPEN_STATUSES);
@@ -57,6 +85,14 @@ async function TicketsContent({ searchParams }: { searchParams: Promise<Record<s
   if (view === "closed") query = query.eq("status", "closed");
   if (view === "cancelled") query = query.eq("status", "cancelled");
   if (q) query = query.ilike("ticket_number", `%${q.replace(/[%_\\]/g, "")}%`);
+  if (filters.category) query = query.eq("cat.category_id", filters.category);
+  if (filters.reporter) query = query.ilike("rep.full_name", `%${filters.reporter}%`);
+  if (filters.technician) query = query.eq("assigned_technician_id", filters.technician);
+  if (filters.engineer) query = query.eq("primary_engineer_id", filters.engineer);
+  if (filters.place)
+    query = query.or(["building_name_snap", "floor_name_snap", "location_name_snap"].map((c) => `${c}.ilike.%${filters.place}%`).join(","));
+  if (filters.from) query = query.gte("created_at", `${filters.from}T00:00:00+02:00`);
+  if (filters.to) query = query.lt("created_at", new Date(new Date(`${filters.to}T00:00:00+02:00`).getTime() + 86400000).toISOString());
 
   const { data, count } = await query;
   type Esc = { status: string; alert_sent_at: string | null };
@@ -74,6 +110,7 @@ async function TicketsContent({ searchParams }: { searchParams: Promise<Record<s
     const s = new URLSearchParams();
     s.set("view", p.view ?? view);
     if (q) s.set("q", q);
+    for (const [k, v] of Object.entries(filters)) if (v) s.set(k, v);
     if (p.page && p.page > 1) s.set("page", String(p.page));
     return `/admin/tickets?${s}`;
   };
@@ -125,6 +162,73 @@ async function TicketsContent({ searchParams }: { searchParams: Promise<Record<s
             </button>
           </form>
         </div>
+
+        <details open={filtered} className="rounded-md border border-outline bg-surface-container p-md">
+          <summary className="cursor-pointer text-label-lg">فلاتر متقدمة{filtered ? " (مفعّلة)" : ""}</summary>
+          <form action="/admin/tickets" className="mt-md grid gap-md sm:grid-cols-2 xl:grid-cols-4">
+            <input type="hidden" name="view" value={view} />
+            {q && <input type="hidden" name="q" value={q} />}
+            <label className="flex flex-col gap-xxs text-label-lg">
+              مقدم البلاغ
+              <input name="reporter" defaultValue={filters.reporter} maxLength={60} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
+            </label>
+            <label className="flex flex-col gap-xxs text-label-lg">
+              المكان (مبنى، دور، قاعة)
+              <input name="place" defaultValue={filters.place} maxLength={60} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
+            </label>
+            <label className="flex flex-col gap-xxs text-label-lg">
+              نوع العطل
+              <select name="category" defaultValue={filters.category} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md">
+                <option value="">الكل</option>
+                {((categories ?? []) as { id: string; name: string }[]).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-xxs text-label-lg">
+              الفني
+              <select name="technician" defaultValue={filters.technician} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md">
+                <option value="">الكل</option>
+                {people.filter((p) => p.role === "technician").map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.full_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-xxs text-label-lg">
+              المهندس
+              <select name="engineer" defaultValue={filters.engineer} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md">
+                <option value="">الكل</option>
+                {people.filter((p) => p.role === "engineer").map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.full_name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex flex-col gap-xxs text-label-lg">
+              من تاريخ
+              <input type="date" name="from" defaultValue={filters.from} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
+            </label>
+            <label className="flex flex-col gap-xxs text-label-lg">
+              إلى تاريخ
+              <input type="date" name="to" defaultValue={filters.to} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
+            </label>
+            <div className="flex items-end gap-xs">
+              <button type="submit" className={buttonClass("primary")}>
+                تطبيق
+              </button>
+              {filtered && (
+                <Link href={`/admin/tickets?view=${view}`} className={buttonClass("text")}>
+                  مسح الفلاتر
+                </Link>
+              )}
+            </div>
+          </form>
+        </details>
 
         <TicketList
           rows={rows}

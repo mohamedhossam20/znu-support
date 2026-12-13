@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { requireUser } from "@/lib/auth/dal";
 import { NAV, ROLE_LABELS } from "@/lib/roles";
 import { logoutAction } from "@/app/(auth)/actions";
@@ -7,6 +7,7 @@ import { Icon } from "@/components/icons";
 import { Logo } from "@/components/ui";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { MobileNav, NavLinks } from "@/components/nav-links";
+import { BellLoader } from "@/components/notifications/bell-loader";
 import pkg from "../../package.json";
 
 /** Signed-in frame: sidebar per role (DESIGN.md §4, §7), header, logout. */
@@ -59,8 +60,27 @@ export async function Shell({ children }: { children: ReactNode }) {
               <span className="font-display text-label-lg lg:hidden" dir="ltr">
                 ZNU Technical Support
               </span>
+              {user.role !== "reporter" && (
+                <form action="/search" role="search" className="hidden md:block">
+                  <label htmlFor="header-q" className="sr-only">
+                    بحث في النظام
+                  </label>
+                  <input
+                    id="header-q"
+                    name="q"
+                    maxLength={60}
+                    placeholder="بحث: رقم بلاغ، اسم، مكان…"
+                    className="h-10 w-72 rounded-sm border border-field-border bg-surface-high px-sm text-body-md"
+                  />
+                </form>
+              )}
             </div>
-            <ThemeToggle initial={user.theme} />
+            <div className="flex items-center gap-sm">
+              <Suspense fallback={<span className="h-10 w-10 rounded-sm border border-outline bg-surface-high" />}>
+                <BellLoader user={user} />
+              </Suspense>
+              <ThemeToggle initial={user.theme} />
+            </div>
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1440px] flex-1 p-md lg:p-xl">{children}</main>
