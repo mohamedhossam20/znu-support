@@ -56,9 +56,9 @@ select lives_ok($$ select public.save_building(null, 'tst', 'مبنى الاخت
 select is((select code from public.buildings where name = 'مبنى الاختبار'), 'TST', 'the building code is stored in capitals');
 select throws_ok($$ select public.save_building(null, 'TST', 'مبنى آخر', 'educational', null, true) $$,
   '23505', null, 'building codes are unique');
-select lives_ok($$ select public.save_floor(null, (select id from public.buildings where code = 'TST'), 'الدور الثاني', 2, true) $$,
+select lives_ok($$ select public.save_floor(null, (select id from public.buildings where code = 'TST'), 'اختبار الدور الثاني', 2, true) $$,
   'an engineer adds a floor');
-select lives_ok($$ select public.save_floor(null, (select id from public.buildings where code = 'TST'), 'الدور الثالث', 3, true) $$,
+select lives_ok($$ select public.save_floor(null, (select id from public.buildings where code = 'TST'), 'اختبار الدور الثالث', 3, true) $$,
   'and another floor');
 
 -- ---------------------------------------------------------------------------
@@ -66,20 +66,20 @@ select lives_ok($$ select public.save_floor(null, (select id from public.buildin
 -- ---------------------------------------------------------------------------
 select is(
   (select array_agg(code order by code) from public.create_locations(
-    (select id from public.floors where name = 'الدور الثاني'), 'lecture_hall',
-    '[{"name": "قاعة 204", "code": "204"}, {"name": "قاعة 205", "code": "205"}]')),
+    (select id from public.floors where name = 'اختبار الدور الثاني'), 'lecture_hall',
+    '[{"name": "اختبار قاعة 204", "code": "204"}, {"name": "اختبار قاعة 205", "code": "205"}]')),
   array['ZNU-QR-TST-204', 'ZNU-QR-TST-205'], 'typed codes become ZNU-QR-<building>-<code>');
 select is(
   (select array_agg(code order by code) from public.create_locations(
-    (select id from public.floors where name = 'الدور الثاني'), 'workstation',
-    '[{"name": "كمبيوتر شؤون العاملين"}, {"name": "كمبيوتر الخزينة", "code": ""}]')),
+    (select id from public.floors where name = 'اختبار الدور الثاني'), 'workstation',
+    '[{"name": "اختبار كمبيوتر شؤون العاملين"}, {"name": "اختبار كمبيوتر الخزينة", "code": ""}]')),
   array['ZNU-QR-TST-206', 'ZNU-QR-TST-207'], 'empty codes get the next free number');
-select throws_ok($$ select * from public.create_locations((select id from public.floors where name = 'الدور الثالث'),
-  'lab', '[{"name": "معمل جديد", "code": "301"}, {"name": "قاعة مكررة", "code": "204"}]') $$,
+select throws_ok($$ select * from public.create_locations((select id from public.floors where name = 'اختبار الدور الثالث'),
+  'lab', '[{"name": "اختبار معمل جديد", "code": "301"}, {"name": "اختبار قاعة مكررة", "code": "204"}]') $$,
   'P0001', 'code_taken', 'a duplicate code stops the batch');
-select is((select count(*)::int from public.locations where name = 'معمل جديد'), 0, 'and nothing from that batch is saved');
-select throws_ok($$ select * from public.create_locations((select id from public.floors where name = 'الدور الثالث'),
-  'lab', '[{"name": "معمل", "code": "30 1"}]') $$, 'P0001', 'invalid_code', 'codes allow letters, digits and dashes only');
+select is((select count(*)::int from public.locations where name = 'اختبار معمل جديد'), 0, 'and nothing from that batch is saved');
+select throws_ok($$ select * from public.create_locations((select id from public.floors where name = 'اختبار الدور الثالث'),
+  'lab', '[{"name": "اختبار معمل", "code": "30 1"}]') $$, 'P0001', 'invalid_code', 'codes allow letters, digits and dashes only');
 
 select ok((select bool_and(length(token) >= 24) from public.qr_codes q join public.locations l on l.id = q.location_id
   join public.floors f on f.id = l.floor_id join public.buildings b on b.id = f.building_id where b.code = 'TST'),
@@ -87,26 +87,26 @@ select ok((select bool_and(length(token) >= 24) from public.qr_codes q join publ
 
 -- Renaming keeps the code and the link (Planning §6.4).
 create temp table before_rename as
-  select q.code, q.token from public.qr_codes q join public.locations l on l.id = q.location_id where l.name = 'قاعة 204';
+  select q.code, q.token from public.qr_codes q join public.locations l on l.id = q.location_id where l.name = 'اختبار قاعة 204';
 grant select on before_rename to authenticated;
-select lives_ok($$ select public.update_location((select id from public.locations where name = 'قاعة 204'),
-  'قاعة 204 (مجددة)', 'lecture_hall', (select id from public.floors where name = 'الدور الثالث'), null, true) $$,
+select lives_ok($$ select public.update_location((select id from public.locations where name = 'اختبار قاعة 204'),
+  'اختبار قاعة 204 (مجددة)', 'lecture_hall', (select id from public.floors where name = 'اختبار الدور الثالث'), null, true) $$,
   'an engineer renames a location and moves it to another floor of the same building');
 select ok((select q.code = b.code and q.token = b.token from public.qr_codes q
-  join public.locations l on l.id = q.location_id, before_rename b where l.name = 'قاعة 204 (مجددة)'),
+  join public.locations l on l.id = q.location_id, before_rename b where l.name = 'اختبار قاعة 204 (مجددة)'),
   'the QR code and link stay the same');
 
 select lives_ok($$ select public.save_building(null, 'OTH', 'مبنى آخر للاختبار', 'administrative', null, true) $$, 'second building');
-select lives_ok($$ select public.save_floor(null, (select id from public.buildings where code = 'OTH'), 'الأرضي', 0, true) $$, 'its floor');
-select throws_ok($$ select public.update_location((select id from public.locations where name = 'قاعة 205'),
-  'قاعة 205', 'lecture_hall', (select id from public.floors where name = 'الأرضي'), null, true) $$,
+select lives_ok($$ select public.save_floor(null, (select id from public.buildings where code = 'OTH'), 'اختبار الأرضي', 0, true) $$, 'its floor');
+select throws_ok($$ select public.update_location((select id from public.locations where name = 'اختبار قاعة 205'),
+  'اختبار قاعة 205', 'lecture_hall', (select id from public.floors where name = 'اختبار الأرضي'), null, true) $$,
   'P0001', 'invalid_floor', 'a location cannot move to another building (its code names the building)');
-select throws_ok($$ select public.update_location((select id from public.locations where name = 'قاعة 205'),
-  'قاعة 205', 'lecture_hall', (select id from public.floors where name = 'الدور الثاني'),
+select throws_ok($$ select public.update_location((select id from public.locations where name = 'اختبار قاعة 205'),
+  'اختبار قاعة 205', 'lecture_hall', (select id from public.floors where name = 'اختبار الدور الثاني'),
   '00000000-0000-0000-0000-000000000014', true) $$,
   'P0001', 'invalid_workstation_user', 'only workstations have an assigned user');
-select lives_ok($$ select public.update_location((select id from public.locations where name = 'كمبيوتر الخزينة'),
-  'كمبيوتر الخزينة', 'workstation', (select id from public.floors where name = 'الدور الثاني'),
+select lives_ok($$ select public.update_location((select id from public.locations where name = 'اختبار كمبيوتر الخزينة'),
+  'اختبار كمبيوتر الخزينة', 'workstation', (select id from public.floors where name = 'اختبار الدور الثاني'),
   '00000000-0000-0000-0000-000000000014', true) $$, 'a workstation gets its user');
 
 -- ---------------------------------------------------------------------------
@@ -121,15 +121,15 @@ select throws_ok($$ select workstation_user_id from public.locations limit 1 $$,
   '42501', null, 'a reporter cannot read who sits at a workstation');
 select throws_ok($$ select * from public.admin_list_locations((select id from public.buildings where code = 'TST')) $$,
   'P0001', 'not_authorized', 'a reporter cannot use the admin list');
-select is((select location_name from public.resolve_qr((select token from before_rename))), 'قاعة 204 (مجددة)',
+select is((select location_name from public.resolve_qr((select token from before_rename))), 'اختبار قاعة 204 (مجددة)',
   'a signed-in reporter resolves a QR token to its location');
 select is((select count(*)::int from public.resolve_qr('not-a-real-token')), 0, 'an unknown token resolves to nothing');
 
 select pg_temp.act_as('00000000-0000-0000-0000-000000000012');
 select is((select workstation_user_name from public.admin_list_locations((select id from public.buildings where code = 'TST'))
-  where name = 'كمبيوتر الخزينة'), 'مبلغ المواقع', 'the engineer sees the workstation user');
-select lives_ok($$ select public.update_location((select id from public.locations where name = 'قاعة 204 (مجددة)'),
-  'قاعة 204 (مجددة)', 'lecture_hall', (select id from public.floors where name = 'الدور الثالث'), null, false) $$,
+  where name = 'اختبار كمبيوتر الخزينة'), 'مبلغ المواقع', 'the engineer sees the workstation user');
+select lives_ok($$ select public.update_location((select id from public.locations where name = 'اختبار قاعة 204 (مجددة)'),
+  'اختبار قاعة 204 (مجددة)', 'lecture_hall', (select id from public.floors where name = 'اختبار الدور الثالث'), null, false) $$,
   'an engineer archives a location');
 
 select pg_temp.act_as('00000000-0000-0000-0000-000000000014');
