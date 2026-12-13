@@ -26,6 +26,7 @@ const ENTITIES: Record<string, string> = {
   closure: "إجازة",
   system_settings: "إعدادات النظام",
   release_version: "إصدار",
+  import_batch: "دفعة استيراد",
   tickets: "تصدير بلاغات",
   audit_logs: "تصدير سجل التدقيق",
   technician_performance: "تصدير أداء الفنيين",

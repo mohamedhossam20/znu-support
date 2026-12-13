@@ -44,6 +44,19 @@ async function send(mail: Mail) {
   });
 }
 
+/** Accounts created by an Excel import (IMP-05): the link verifies the mailbox and sets a password. */
+export function sendWelcomeEmail(to: string, url: string) {
+  return send({
+    to,
+    url,
+    subject: "حسابك في نظام الدعم الفني — ZNU Technical Support",
+    heading: "تم إنشاء حسابك",
+    body: "تم إنشاء حساب لك في نظام الدعم الفني بالجامعة. افتح الرابط لتأكيد بريدك الإلكتروني واختيار كلمة المرور الخاصة بك.",
+    action: "تأكيد البريد واختيار كلمة المرور",
+    note: "الرابط صالح لمدة 24 ساعة ويُستخدم مرة واحدة. بعد انتهائه استخدم «نسيت كلمة المرور» من صفحة الدخول.",
+  });
+}
+
 export function sendVerificationEmail(to: string, url: string) {
   return send({
     to,

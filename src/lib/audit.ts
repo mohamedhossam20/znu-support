@@ -53,6 +53,8 @@ export const AUDIT_ACTIONS: Record<string, string> = {
   maintenance_off: "إيقاف وضع الصيانة",
   release_added: "تسجيل إصدار",
   export: "تصدير بيانات",
+  import_confirmed: "استيراد من Excel",
+  import_cancelled: "إلغاء استيراد",
 };
 
 export const auditActionLabel = (action: string) => AUDIT_ACTIONS[action] ?? action;

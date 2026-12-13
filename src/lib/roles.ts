@@ -45,7 +45,8 @@ export type IconName =
   | "audit"
   | "category"
   | "maintenance"
-  | "version";
+  | "version"
+  | "upload";
 
 /**
  * Sidebar per role (DESIGN.md §7). Only screens that exist are listed;
@@ -70,6 +71,7 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { href: "/search", label: "البحث", icon: "search" },
     { href: "/engineer/users", label: "حسابات المبلّغين والفنيين", icon: "users" },
     { href: "/engineer/locations", label: "المباني والمواقع وQR", icon: "qr" },
+    { href: "/engineer/import", label: "استيراد الأماكن من Excel", icon: "upload" },
     { href: "/engineer/performance", label: "أداء الفنيين", icon: "chart" },
     { href: "/notifications", label: "الإشعارات", icon: "bell" },
   ],
@@ -81,6 +83,7 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { href: "/admin/users", label: "المستخدمون والصلاحيات", icon: "users" },
     { href: "/admin/locations", label: "المباني والمواقع وQR", icon: "qr" },
     { href: "/admin/org-units", label: "الكليات والإدارات", icon: "building" },
+    { href: "/admin/import", label: "استيراد من Excel", icon: "upload" },
     { href: "/admin/performance", label: "أداء الفنيين", icon: "chart" },
     { href: "/admin/audit", label: "سجل التدقيق", icon: "audit" },
     { href: "/admin/settings/categories", label: "أنواع الأعطال", icon: "category" },

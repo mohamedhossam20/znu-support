@@ -19,6 +19,7 @@ const PATHS: Record<IconName | "logout" | "menu" | "close" | "sun" | "moon" | "c
   logout: "M10 17v-2h6V9h-6V7h8v10h-8Zm-1-1-4-4 4-4 1.4 1.4L8.8 11H14v2H8.8l1.6 1.6L9 16Z",
   bell: "M4 19v-2h2v-7q0-2.1 1.3-3.7T10.5 4.2V3.5q0-.6.4-1.1T12 2q.6 0 1.1.4t.4 1.1v.7q2 .5 3.2 2.1T18 10v7h2v2H4Zm8 3q-.8 0-1.4-.6T10 20h4q0 .8-.6 1.4T12 22Z",
   menu: "M3 18v-2h18v2H3Zm0-5v-2h18v2H3Zm0-5V6h18v2H3Z",
+  upload: "M11 16V7.8l-2.6 2.6L7 9l5-5 5 5-1.4 1.4L13 7.8V16h-2Zm-5 4q-.8 0-1.4-.6T4 18v-3h2v3h12v-3h2v3q0 .8-.6 1.4T18 20H6Z",
   chart: "M3 21v-2h18v2H3Zm1-4v-7h3v7H4Zm5 0V5h3v12H9Zm5 0V9h3v8h-3Zm5 0V3h3v14h-3Z",
   audit: "M12 22q-3.5-.9-5.7-4T4 11.1V5l8-3 8 3v6.1q0 3.8-2.3 6.9T12 22Zm-1-6 6-6-1.4-1.4-4.6 4.6-2.1-2.1L7.5 12.5 11 16Z",
   category: "M3 11V3h8v8H3Zm0 10v-8h8v8H3Zm10-10V3h8v8h-8Zm0 10v-8h8v8h-8ZM5 9h4V5H5v4Zm10 0h4V5h-4v4Zm0 10h4v-4h-4v4ZM5 19h4v-4H5v4Z",

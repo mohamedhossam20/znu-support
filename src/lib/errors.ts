@@ -6,6 +6,8 @@ const MESSAGES: Record<string, string> = {
   invalid_input: "البيانات المدخلة غير صحيحة.",
   category_exists: "يوجد نوع عطل بنفس الاسم.",
   version_exists: "رقم الإصدار هذا مسجل من قبل.",
+  invalid_import: "الملف فارغ أو فيه صفوف أكثر من الحد المسموح.",
+  import_closed: "تم تأكيد هذا الاستيراد أو إلغاؤه من قبل.",
   mandatory_notification: "هذا الإشعار إجباري ولا يمكن إيقافه.",
   invalid_subscription: "تعذر تفعيل إشعارات المتصفح على هذا الجهاز.",
   last_admin: "لا يمكن تنفيذ العملية: يجب أن يبقى مشرف عام واحد نشط على الأقل.",
