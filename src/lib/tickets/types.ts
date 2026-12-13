@@ -118,3 +118,40 @@ export function formatDateTime(iso: string): string {
   const p = Object.fromEntries(DATE_TIME.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
   return `${p.day} ${p.month} ${p.year}، ${p.hour}:${p.minute} ${p.dayPeriod}`;
 }
+
+/** The one next step a technician can take, and its button (DESIGN.md §9). */
+export const NEXT_STEP: Partial<Record<TicketStatus, { to: TicketStatus; label: string }>> = {
+  assigned: { to: "accepted", label: "قبول البلاغ" },
+  accepted: { to: "on_the_way", label: "في الطريق" },
+  on_the_way: { to: "started", label: "بدء العمل" },
+  started: { to: "closed", label: "تم الحل وإغلاق البلاغ" },
+};
+
+/** Why a ticket waits in the unassigned queue (DESIGN.md §6). */
+export const QUEUED_LABELS: Record<string, string> = {
+  no_technician: "لا يوجد فني متاح",
+  outside_hours: "خارج الدوام",
+  closure: "إجازة أو إغلاق",
+};
+
+/** Assigned, not on the way yet, and the 10-minute alert has fired (Planning §11.5). */
+export function isLate(t: { status: TicketStatus; response_alert_sent_at: string | null }): boolean {
+  return Boolean(t.response_alert_sent_at) && (t.status === "assigned" || t.status === "accepted");
+}
+
+export const REQUEST_STATUS_LABELS: Record<string, string> = {
+  pending: "معلق",
+  approved: "موافق عليه",
+  rejected: "مرفوض",
+  cancelled: "ملغى",
+};
+
+export const METHOD_LABELS: Record<string, string> = {
+  round_robin: "توزيع تلقائي",
+  manual: "إسناد يدوي",
+  transfer: "نقل",
+  reassignment: "إعادة توزيع",
+  reopen: "إعادة فتح",
+  escalation_claim: "قبول تصعيد",
+  escalation_manual: "إسناد تصعيد",
+};

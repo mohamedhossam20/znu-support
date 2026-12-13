@@ -7,6 +7,8 @@ import {
   TICKET_STATUSES,
   formatDateTime,
   normalizeTicketNumber,
+  NEXT_STEP,
+  isLate,
 } from "@/lib/tickets/types";
 
 describe("ticket numbers", () => {
@@ -48,5 +50,24 @@ describe("parseLocationLines", () => {
       { name: "قاعة 204", code: "204" },
       { name: "مكتب المدير", code: "" },
     ]);
+  });
+});
+
+describe("technician workflow", () => {
+  it("offers one next step at a time, with no way back", () => {
+    expect(NEXT_STEP.assigned?.to).toBe("accepted");
+    expect(NEXT_STEP.accepted?.to).toBe("on_the_way");
+    expect(NEXT_STEP.on_the_way?.to).toBe("started");
+    expect(NEXT_STEP.started?.to).toBe("closed");
+    expect(NEXT_STEP.new).toBeUndefined();
+    expect(NEXT_STEP.closed).toBeUndefined();
+  });
+
+  it("marks a ticket late only while the technician has not set off", () => {
+    const at = "2026-12-13T08:00:00Z";
+    expect(isLate({ status: "assigned", response_alert_sent_at: at })).toBe(true);
+    expect(isLate({ status: "accepted", response_alert_sent_at: at })).toBe(true);
+    expect(isLate({ status: "on_the_way", response_alert_sent_at: at })).toBe(false);
+    expect(isLate({ status: "assigned", response_alert_sent_at: null })).toBe(false);
   });
 });

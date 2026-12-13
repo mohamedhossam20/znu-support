@@ -6,16 +6,26 @@ import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import {
   PRIORITY_LABELS,
+  QUEUED_LABELS,
   STATUS_LABELS,
   STATUS_TONES,
   formatDateTime,
+  isLate,
   normalizeTicketNumber,
   type TicketPriority,
   type TicketStatus,
 } from "@/lib/tickets/types";
-import { Badge, Card, PageSkeleton, PageTitle } from "@/components/ui";
-import { Timeline, type TimelineItem } from "@/components/tickets/timeline";
+import { loadTeamTimeline } from "@/lib/tickets/team-timeline";
+import { Alert, Badge, Card, PageSkeleton, PageTitle } from "@/components/ui";
+import { Timeline } from "@/components/tickets/timeline";
 import { ClarificationForm, TicketActions } from "@/components/tickets/ticket-actions";
+import {
+  AssignButton,
+  NoteForm,
+  ReopenButton,
+  TransferDecision,
+  type TechnicianOption,
+} from "@/components/tickets/workflow-forms";
 
 export const metadata: Metadata = { title: "تفاصيل البلاغ" };
 
@@ -34,13 +44,15 @@ type Ticket = {
   location_name_snap: string;
   cancel_reason: string | null;
   created_at: string;
+  assigned_technician_id: string | null;
+  queued_reason: string | null;
+  response_alert_sent_at: string | null;
   reporter: Person;
   creator: Person;
   priority_changer: Person;
   technician: Person;
   ticket_issue_items: { category_name_snap: string; is_open: boolean }[];
 };
-type Actor = { actor: { full_name: string } | null };
 
 /** One ticket for the Super Admin (screen 3): everything, including the internal timeline. */
 async function TicketDetail({ params }: { params: Promise<{ number: string }> }) {
@@ -52,7 +64,7 @@ async function TicketDetail({ params }: { params: Promise<{ number: string }> })
     .from("tickets")
     .select(
       `id, reporter_id, created_by_id, ticket_number, status, priority, priority_reason, description, building_name_snap, floor_name_snap,
-       location_name_snap, cancel_reason, created_at,
+       location_name_snap, cancel_reason, created_at, assigned_technician_id, queued_reason, response_alert_sent_at,
        reporter:profiles!tickets_reporter_id_fkey(full_name, username, phone, email),
        creator:profiles!tickets_created_by_id_fkey(full_name),
        priority_changer:profiles!tickets_priority_changed_by_fkey(full_name),
@@ -64,48 +76,22 @@ async function TicketDetail({ params }: { params: Promise<{ number: string }> })
   if (!data) notFound();
   const t = data as unknown as Ticket;
 
-  const [{ data: history }, { data: messages }, { data: revisions }] = await Promise.all([
+  const [items, { data: techs }, { data: request }] = await Promise.all([
+    loadTeamTimeline(supabase, t.id),
+    supabase.rpc("list_technicians"),
     supabase
-      .from("status_history")
-      .select("from_status, to_status, reason, is_override, created_at, actor:profiles!status_history_actor_id_fkey(full_name)")
-      .eq("ticket_id", t.id),
-    supabase
-      .from("reporter_messages")
-      .select("body, created_at, actor:profiles!reporter_messages_author_id_fkey(full_name)")
-      .eq("ticket_id", t.id),
-    supabase
-      .from("description_revisions")
-      .select("new_description, created_at, actor:profiles!description_revisions_edited_by_fkey(full_name)")
-      .eq("ticket_id", t.id),
+      .from("transfer_requests")
+      .select("id, reason, requester:profiles!transfer_requests_requested_by_fkey(full_name)")
+      .eq("ticket_id", t.id)
+      .eq("status", "pending")
+      .maybeSingle(),
   ]);
-
-  type H = Actor & { from_status: TicketStatus | null; to_status: TicketStatus; reason: string | null; is_override: boolean; created_at: string };
-  type M = Actor & { body: string; created_at: string };
-  type D = Actor & { new_description: string | null; created_at: string };
-  const items: TimelineItem[] = [
-    ...((history ?? []) as unknown as H[]).map((h) => ({
-      at: h.created_at,
-      title: h.from_status ? `${STATUS_LABELS[h.to_status]}${h.is_override ? " (تجاوز من المشرف)" : ""}` : "تم إنشاء البلاغ",
-      actor: h.actor?.full_name ?? "النظام",
-      body: h.reason ? `السبب: ${h.reason}` : null,
-      tone: STATUS_TONES[h.to_status],
-    })),
-    ...((messages ?? []) as unknown as M[]).map((m) => ({
-      at: m.created_at,
-      title: "توضيح",
-      actor: m.actor?.full_name,
-      body: m.body,
-    })),
-    ...((revisions ?? []) as unknown as D[]).map((d) => ({
-      at: d.created_at,
-      title: "تعديل الوصف",
-      actor: d.actor?.full_name,
-      body: d.new_description ?? "(بدون وصف)",
-    })),
-  ].sort((a, b) => a.at.localeCompare(b.at));
+  const technicians = (techs ?? []) as TechnicianOption[];
+  const transfer = request as unknown as { id: string; reason: string; requester: { full_name: string } | null } | null;
 
   const final = t.status === "closed" || t.status === "cancelled";
   const onBehalf = t.created_by_id !== t.reporter_id;
+  const escalated = ["escalated", "eng_assigned", "eng_on_the_way", "eng_started"].includes(t.status);
 
   return (
     <>
@@ -123,6 +109,8 @@ async function TicketDetail({ params }: { params: Promise<{ number: string }> })
             <div className="flex flex-wrap gap-xs">
               <Badge tone={STATUS_TONES[t.status]}>{STATUS_LABELS[t.status]}</Badge>
               <Badge tone={t.priority === "urgent" ? "error" : "neutral"}>{PRIORITY_LABELS[t.priority]}</Badge>
+              {isLate(t) && <Badge tone="error">متأخر</Badge>}
+              {t.status === "new" && t.queued_reason && <Badge tone="neutral">{QUEUED_LABELS[t.queued_reason]}</Badge>}
             </div>
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-sm text-body-md">
               <div>
@@ -173,6 +161,27 @@ async function TicketDetail({ params }: { params: Promise<{ number: string }> })
             />
           </Card>
 
+          {(transfer || !final || t.status === "closed") && (
+            <Card className="flex flex-col gap-md">
+              <h2 className="font-display text-body-lg font-bold">التوزيع</h2>
+              {transfer && (
+                <Alert tone="warning">
+                  طلب نقل من {transfer.requester?.full_name}: {transfer.reason}
+                </Alert>
+              )}
+              <div className="flex flex-wrap gap-sm">
+                {transfer && (
+                  <TransferDecision requestId={transfer.id} currentTechnicianId={t.assigned_technician_id} technicians={technicians} />
+                )}
+                {!final && !escalated && !transfer && (
+                  <AssignButton ticketId={t.id} currentTechnicianId={t.assigned_technician_id} technicians={technicians} />
+                )}
+                {t.status === "closed" && <ReopenButton ticketId={t.id} />}
+              </div>
+              {escalated && <p className="text-label-md text-on-surface-variant">البلاغ مُصعّد للمهندسين.</p>}
+            </Card>
+          )}
+
           <Card>
             <h2 className="font-display text-body-lg font-bold mb-md">سجل البلاغ</h2>
             <Timeline items={items} />
@@ -198,6 +207,9 @@ async function TicketDetail({ params }: { params: Promise<{ number: string }> })
               <ClarificationForm ticketId={t.id} />
             </Card>
           )}
+          <Card>
+            <NoteForm ticketId={t.id} />
+          </Card>
         </div>
       </div>
     </>

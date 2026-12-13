@@ -14,7 +14,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Modal } from "@/components/modal";
 
 /** Runs a server action and closes the dialog when it succeeds. */
-function useDialogAction(action: (prev: ActionState, fd: FormData) => Promise<ActionState>, onSuccess: () => void) {
+export function useDialogAction(action: (prev: ActionState, fd: FormData) => Promise<ActionState>, onSuccess: () => void) {
   return useActionState<ActionState, FormData>(async (prev, fd) => {
     const r = await action(prev, fd);
     if (r.ok) onSuccess();
@@ -22,7 +22,7 @@ function useDialogAction(action: (prev: ActionState, fd: FormData) => Promise<Ac
   }, {});
 }
 
-function DialogButton({
+export function DialogButton({
   label,
   title,
   variant = "secondary",

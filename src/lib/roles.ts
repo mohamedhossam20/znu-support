@@ -37,7 +37,9 @@ export type IconName =
   | "ticket"
   | "search"
   | "add"
-  | "settings";
+  | "settings"
+  | "history"
+  | "schedule";
 
 /**
  * Sidebar per role (DESIGN.md §7). Only screens that exist are listed;
@@ -49,9 +51,13 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { href: "/new-ticket", label: "إنشاء بلاغ", icon: "ticket" },
     { href: "/track", label: "متابعة بلاغ", icon: "search" },
   ],
-  technician: [{ href: "/technician", label: "لوحة التحكم", icon: "home" }],
+  technician: [
+    { href: "/technician", label: "بلاغاتي الحالية", icon: "home" },
+    { href: "/technician/history", label: "السجل", icon: "history" },
+  ],
   engineer: [
     { href: "/engineer", label: "لوحة التحكم", icon: "home" },
+    { href: "/engineer/distribution", label: "توزيع البلاغات", icon: "ticket" },
     { href: "/engineer/users", label: "حسابات المبلّغين والفنيين", icon: "users" },
     { href: "/engineer/locations", label: "المباني والمواقع وQR", icon: "qr" },
   ],
@@ -62,6 +68,7 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { href: "/admin/users", label: "المستخدمون والصلاحيات", icon: "users" },
     { href: "/admin/locations", label: "المباني والمواقع وQR", icon: "qr" },
     { href: "/admin/org-units", label: "الكليات والإدارات", icon: "building" },
+    { href: "/admin/settings/schedule", label: "مواعيد العمل", icon: "schedule" },
   ],
 };
 

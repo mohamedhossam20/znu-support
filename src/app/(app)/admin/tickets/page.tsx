@@ -3,22 +3,16 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import {
-  OPEN_STATUSES,
-  PRIORITY_LABELS,
-  STATUS_LABELS,
-  STATUS_TONES,
-  formatDateTime,
-  normalizeTicketNumber,
-  type TicketPriority,
-  type TicketStatus,
-} from "@/lib/tickets/types";
-import { Badge, PageSkeleton, PageTitle, buttonClass, cx } from "@/components/ui";
+import { OPEN_STATUSES, normalizeTicketNumber } from "@/lib/tickets/types";
+import { PageSkeleton, PageTitle, buttonClass, cx } from "@/components/ui";
+import { TICKET_LIST_COLUMNS, TicketList, type TicketRow } from "@/components/tickets/ticket-list";
 
 export const metadata: Metadata = { title: "إدارة التذاكر" };
 
 const VIEWS = {
   open: "المفتوحة",
+  unassigned: "غير المسندة",
+  transfers: "طلبات النقل",
   closed: "المغلقة",
   cancelled: "الملغاة",
   all: "الكل",
@@ -26,22 +20,10 @@ const VIEWS = {
 type View = keyof typeof VIEWS;
 const PAGE_SIZE = 50;
 
-type Row = {
-  id: string;
-  ticket_number: string;
-  status: TicketStatus;
-  priority: TicketPriority;
-  building_name_snap: string;
-  floor_name_snap: string;
-  location_name_snap: string;
-  created_at: string;
-  reporter: { full_name: string } | null;
-  ticket_issue_items: { category_name_snap: string }[];
-};
-
 /**
- * Ticket management for the Super Admin (screen 2). Phase 3: every ticket, by state, with
- * search by number. The unassigned / transfer / escalation tabs come with phases 4 and 5.
+ * Ticket management for the Super Admin (screen 2): every ticket by state, the unassigned
+ * queue (§11.4) and pending transfer requests (§10), with search by number.
+ * The escalation tab comes with Phase 5.
  */
 async function TicketsContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireRole("super_admin");
@@ -51,21 +33,35 @@ async function TicketsContent({ searchParams }: { searchParams: Promise<Record<s
   const page = Math.max(1, Number(params.page) || 1);
 
   const supabase = await createClient();
+  // Pending transfer requests, oldest first; their tickets are listed with the reason.
+  const { data: requests } =
+    view === "transfers"
+      ? await supabase
+          .from("transfer_requests")
+          .select("ticket_id, reason, requester:profiles!transfer_requests_requested_by_fkey(full_name)")
+          .eq("status", "pending")
+          .order("created_at", { ascending: true })
+      : { data: null };
+  type Req = { ticket_id: string; reason: string; requester: { full_name: string } | null };
+  const pending = (requests ?? []) as unknown as Req[];
+
   let query = supabase
     .from("tickets")
-    .select(
-      "id, ticket_number, status, priority, building_name_snap, floor_name_snap, location_name_snap, created_at, reporter:profiles!tickets_reporter_id_fkey(full_name), ticket_issue_items(category_name_snap)",
-      { count: "exact" },
-    )
-    .order("created_at", { ascending: false })
+    .select(TICKET_LIST_COLUMNS, { count: "exact" })
+    .order("created_at", { ascending: view !== "unassigned" ? false : true })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
   if (view === "open") query = query.in("status", OPEN_STATUSES);
+  if (view === "unassigned") query = query.eq("status", "new");
+  if (view === "transfers") query = query.in("id", pending.length ? pending.map((r) => r.ticket_id) : ["00000000-0000-0000-0000-000000000000"]);
   if (view === "closed") query = query.eq("status", "closed");
   if (view === "cancelled") query = query.eq("status", "cancelled");
   if (q) query = query.ilike("ticket_number", `%${q.replace(/[%_\\]/g, "")}%`);
 
   const { data, count } = await query;
-  const rows = (data ?? []) as unknown as Row[];
+  const rows = ((data ?? []) as unknown as TicketRow[]).map((t) => {
+    const r = pending.find((p) => p.ticket_id === t.id);
+    return r ? { ...t, note: `طلب نقل من ${r.requester?.full_name ?? ""}: ${r.reason}` } : t;
+  });
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
   const link = (p: Partial<{ view: View; page: number }>) => {
     const s = new URLSearchParams();
@@ -79,7 +75,7 @@ async function TicketsContent({ searchParams }: { searchParams: Promise<Record<s
     <>
       <PageTitle
         title="إدارة التذاكر"
-        description="كل البلاغات. افتح البلاغ لعرض سجله وتعديله أو إلغائه."
+        description="كل البلاغات. افتح البلاغ لعرض سجله، وإسناده لفني، وتعديله أو إلغائه."
         actions={
           <Link href="/new-ticket" className={buttonClass("primary")}>
             إنشاء بلاغ نيابةً عن مستخدم
@@ -123,42 +119,12 @@ async function TicketsContent({ searchParams }: { searchParams: Promise<Record<s
           </form>
         </div>
 
-        <section className="glass-panel rounded-md overflow-hidden">
-          {rows.length === 0 ? (
-            <p className="p-lg text-body-md text-on-surface-variant">لا توجد بلاغات هنا.</p>
-          ) : (
-            <ul className="divide-y divide-outline">
-              {rows.map((t) => (
-                <li key={t.id}>
-                  <Link
-                    href={`/admin/tickets/${t.ticket_number}`}
-                    className="flex flex-col gap-xs px-lg py-sm hover:bg-surface-high lg:flex-row lg:items-center lg:justify-between"
-                  >
-                    <div className="min-w-0">
-                      <p className="flex flex-wrap items-center gap-xs">
-                        <span dir="ltr" className="font-mono text-label-lg">
-                          {t.ticket_number}
-                        </span>
-                        <Badge tone={STATUS_TONES[t.status]}>{STATUS_LABELS[t.status]}</Badge>
-                        {t.priority === "urgent" && <Badge tone="error">{PRIORITY_LABELS.urgent}</Badge>}
-                      </p>
-                      <p className="text-body-md truncate">
-                        {t.ticket_issue_items.map((i) => i.category_name_snap).join("، ")}
-                      </p>
-                      <p className="text-label-md text-on-surface-variant truncate">
-                        {t.building_name_snap} · {t.floor_name_snap} · {t.location_name_snap}
-                      </p>
-                    </div>
-                    <div className="text-label-md text-on-surface-variant lg:text-left shrink-0">
-                      <p>{t.reporter?.full_name}</p>
-                      <p>{formatDateTime(t.created_at)}</p>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <TicketList
+          rows={rows}
+          href={(t) => `/admin/tickets/${t.ticket_number}`}
+          show={view === "unassigned" ? "reporter" : "technician"}
+          empty={view === "unassigned" ? "لا توجد بلاغات بانتظار الإسناد." : view === "transfers" ? "لا توجد طلبات نقل معلّقة." : "لا توجد بلاغات هنا."}
+        />
 
         {pages > 1 && (
           <nav aria-label="الصفحات" className="flex items-center gap-sm">
