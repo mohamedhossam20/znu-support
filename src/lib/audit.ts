@@ -55,6 +55,11 @@ export const AUDIT_ACTIONS: Record<string, string> = {
   export: "تصدير بيانات",
   import_confirmed: "استيراد من Excel",
   import_cancelled: "إلغاء استيراد",
+  backup_created: "إنشاء نسخة احتياطية",
+  backup_downloaded: "تنزيل نسخة احتياطية",
+  backup_deleted: "حذف نسخة احتياطية",
+  backup_restored: "استعادة نسخة احتياطية",
+  backup_restore_failed: "فشل استعادة نسخة احتياطية",
 };
 
 export const auditActionLabel = (action: string) => AUDIT_ACTIONS[action] ?? action;

@@ -14,7 +14,8 @@
     "db:test": "supabase test db",
     "db:test:concurrency": "bash scripts/db-concurrency-test.sh",
     "seed:admin": "node --env-file=.env.local scripts/seed-admin.mts",
-    "push-worker": "node --env-file=.env.local scripts/push-worker.mjs"
+    "push-worker": "node --env-file=.env.local scripts/push-worker.mjs",
+    "drill:backup": "node --env-file=.env.local scripts/backup-drill.mts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.4",

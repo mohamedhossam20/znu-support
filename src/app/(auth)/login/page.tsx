@@ -12,6 +12,12 @@ async function Notices({ searchParams }: { searchParams: PageProps<"/login">["se
   return (
     <>
       {params.reset === "1" && <Alert tone="success">تم تعيين كلمة المرور الجديدة. سجّل الدخول بها.</Alert>}
+      {params.restored === "1" && (
+        <Alert tone="success">
+          تمت استعادة النسخة الاحتياطية، وخرج كل المستخدمين. سجّل الدخول بكلمة المرور التي كانت لك وقت النسخة.
+          وضع الصيانة يعمل: راجع البيانات ثم أوقفه.
+        </Alert>
+      )}
       <LoginForm next={next} />
     </>
   );

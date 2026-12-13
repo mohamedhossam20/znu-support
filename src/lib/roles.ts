@@ -46,6 +46,7 @@ export type IconName =
   | "category"
   | "maintenance"
   | "version"
+  | "backup"
   | "upload";
 
 /**
@@ -90,6 +91,7 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { href: "/admin/settings/schedule", label: "مواعيد العمل", icon: "schedule" },
     { href: "/admin/settings/maintenance", label: "وضع الصيانة", icon: "maintenance" },
     { href: "/admin/settings/versions", label: "الإصدارات", icon: "version" },
+    { href: "/admin/settings/backup", label: "النسخ الاحتياطي", icon: "backup" },
     { href: "/notifications", label: "الإشعارات", icon: "bell" },
   ],
 };

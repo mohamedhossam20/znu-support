@@ -53,4 +53,10 @@ jobs:
         run: bash scripts/db-concurrency-test.sh
         env:
           PSQL: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres
+      - name: Restore drill with real sign-in (TEC-04)
+        run: |
+          eval "$(npx supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=' | sed 's/^/export /')"
+          NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY" \
+          SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" BACKUP_ENCRYPTION_KEY="$(openssl rand -base64 32)" \
+          node scripts/backup-drill.mts
       - run: npx supabase stop
