@@ -12,6 +12,7 @@
     "db:start": "supabase start",
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
+    "db:test:concurrency": "bash scripts/db-concurrency-test.sh",
     "seed:admin": "node --env-file=.env.local scripts/seed-admin.mts"
   },
   "dependencies": {

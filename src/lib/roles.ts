@@ -35,6 +35,8 @@ export type IconName =
   | "qr"
   | "account"
   | "ticket"
+  | "search"
+  | "add"
   | "settings";
 
 /**
@@ -42,7 +44,11 @@ export type IconName =
  * later phases add their items here.
  */
 export const NAV: Record<AppRole, NavItem[]> = {
-  reporter: [{ href: "/home", label: "الرئيسية", icon: "home" }],
+  reporter: [
+    { href: "/home", label: "الرئيسية", icon: "home" },
+    { href: "/new-ticket", label: "إنشاء بلاغ", icon: "ticket" },
+    { href: "/track", label: "متابعة بلاغ", icon: "search" },
+  ],
   technician: [{ href: "/technician", label: "لوحة التحكم", icon: "home" }],
   engineer: [
     { href: "/engineer", label: "لوحة التحكم", icon: "home" },
@@ -51,6 +57,8 @@ export const NAV: Record<AppRole, NavItem[]> = {
   ],
   super_admin: [
     { href: "/admin", label: "لوحة التحكم", icon: "home" },
+    { href: "/admin/tickets", label: "إدارة التذاكر", icon: "ticket" },
+    { href: "/new-ticket", label: "إنشاء بلاغ نيابةً عن مستخدم", icon: "add" },
     { href: "/admin/users", label: "المستخدمون والصلاحيات", icon: "users" },
     { href: "/admin/locations", label: "المباني والمواقع وQR", icon: "qr" },
     { href: "/admin/org-units", label: "الكليات والإدارات", icon: "building" },

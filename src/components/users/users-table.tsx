@@ -15,6 +15,7 @@ import { Alert, Badge, Button, Field, SelectField, buttonClass } from "@/compone
 import { SubmitButton } from "@/components/submit-button";
 import { Icon } from "@/components/icons";
 import { Modal } from "@/components/modal";
+import { CopyRow } from "@/components/copy-row";
 
 export type UserRow = {
   id: string;
@@ -95,30 +96,6 @@ function ProfileFields({
       </SelectField>
       <Field label="القسم (اختياري)" name="department" defaultValue={v("department", user?.department)} error={errors?.department} />
     </>
-  );
-}
-
-function CopyRow({ label, value }: { label: string; value: string }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div className="flex items-center justify-between gap-sm rounded-sm border border-outline bg-surface-high px-sm py-xs">
-      <div className="min-w-0">
-        <p className="text-label-md text-on-surface-variant">{label}</p>
-        <p dir="ltr" className="text-left font-mono text-body-md break-all">
-          {value}
-        </p>
-      </div>
-      <Button
-        variant="secondary"
-        onClick={async () => {
-          await navigator.clipboard.writeText(value);
-          setCopied(true);
-        }}
-      >
-        <Icon name="copy" size={16} />
-        {copied ? "تم النسخ" : "نسخ"}
-      </Button>
-    </div>
   );
 }
 

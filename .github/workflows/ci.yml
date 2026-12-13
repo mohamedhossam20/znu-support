@@ -49,4 +49,8 @@ jobs:
       - run: npm ci
       - run: npx supabase start
       - run: npx supabase test db
+      - name: Concurrency tests (T2, T6)
+        run: bash scripts/db-concurrency-test.sh
+        env:
+          PSQL: psql postgresql://postgres:postgres@127.0.0.1:54322/postgres
       - run: npx supabase stop

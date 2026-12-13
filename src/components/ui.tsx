@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import Image from "next/image";
 
 export const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(" ");
@@ -58,6 +58,47 @@ export function Field({ label, name, error, hint, ltr, id, className, ...input }
           error ? "border-error" : "border-field-border",
         )}
         {...input}
+      />
+      {error ? (
+        <p id={`${fieldId}-error`} className="text-label-md text-error">
+          {error}
+        </p>
+      ) : hint ? (
+        <p id={`${fieldId}-hint`} className="text-label-md text-on-surface-variant">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+type TextAreaProps = {
+  label: string;
+  name: string;
+  error?: string;
+  hint?: string;
+} & TextareaHTMLAttributes<HTMLTextAreaElement>;
+
+export function TextAreaField({ label, name, error, hint, id, className, rows = 4, ...area }: TextAreaProps) {
+  const fieldId = id ?? `f-${name}`;
+  const describedBy = error ? `${fieldId}-error` : hint ? `${fieldId}-hint` : undefined;
+  return (
+    <div className={cx("flex flex-col gap-xxs", className)}>
+      <label htmlFor={fieldId} className="text-label-lg text-on-surface">
+        {label}
+      </label>
+      <textarea
+        id={fieldId}
+        name={name}
+        rows={rows}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
+        className={cx(
+          "w-full rounded-sm bg-surface-high px-sm py-xs text-body-md text-on-surface border resize-y",
+          "placeholder:text-on-surface-variant/70",
+          error ? "border-error" : "border-field-border",
+        )}
+        {...area}
       />
       {error ? (
         <p id={`${fieldId}-error`} className="text-label-md text-error">
