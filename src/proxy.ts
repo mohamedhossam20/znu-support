@@ -49,12 +49,14 @@ export async function proxy(request: NextRequest) {
 
   if (!signedIn && !isPublic(path)) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
+    // The site's address opens the sign-up page (REG-04); a link to a page inside the system
+    // still asks to sign in, then goes back there. The sign-up page sends to login if it is closed.
+    url.pathname = path === "/" ? "/register" : "/login";
     url.search = path !== "/" ? `?next=${encodeURIComponent(path)}` : "";
     return NextResponse.redirect(url);
   }
 
-  if (signedIn && path === "/login") {
+  if (signedIn && (path === "/login" || path === "/register")) {
     const url = request.nextUrl.clone();
     url.pathname = "/";
     url.search = "";

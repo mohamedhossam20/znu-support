@@ -22,6 +22,9 @@ test.describe.serial("self sign-up (REG-01..03)", () => {
     const email = `e2e.reg.${tag}@test.local`;
     const password = newPassword();
 
+    // The site's address opens the sign-up page (REG-04); login keeps a link to it.
+    await open(page, "/");
+    await expect(page).toHaveURL(/\/register$/);
     await open(page, "/login");
     await page.getByRole("link", { name: "إنشاء حساب مقدم بلاغ" }).click();
     await expect(page).toHaveURL(/\/register$/);
@@ -87,14 +90,16 @@ test.describe.serial("self sign-up (REG-01..03)", () => {
 
     const visitor = await browser.newContext();
     const other = await visitor.newPage();
+    await open(other, "/");
+    await expect(other).toHaveURL(/\/login$/);
     await open(other, "/register");
-    await expect(other.getByText(/إنشاء الحسابات من هذه الصفحة متوقف حاليًا/)).toBeVisible();
-    await expect(other.getByRole("button", { name: "إنشاء الحساب" })).toHaveCount(0);
+    await expect(other).toHaveURL(/\/login$/);
 
     await open(page, "/admin/settings/signup");
     await page.getByRole("button", { name: "فتح صفحة التسجيل" }).click();
     await expect(page.getByText("تم فتح صفحة التسجيل.")).toBeVisible();
-    await open(other, "/register");
+    await open(other, "/");
+    await expect(other).toHaveURL(/\/register$/);
     await expect(other.getByRole("button", { name: "إنشاء الحساب" })).toBeVisible();
     await visitor.close();
   });

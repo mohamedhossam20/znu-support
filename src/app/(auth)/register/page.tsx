@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { redirect } from "next/navigation";
 import { Alert } from "@/components/ui";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { RegisterForm } from "./register-form";
 
 export const metadata: Metadata = { title: "إنشاء حساب مقدم بلاغ" };
@@ -16,9 +17,8 @@ async function Register() {
     admin.rpc("self_signup_is_open"),
     admin.rpc("self_signup_org_units"),
   ]);
-  if (open !== true) {
-    return <Alert tone="info">إنشاء الحسابات من هذه الصفحة متوقف حاليًا. تواصل مع الدعم الفني لإنشاء حسابك.</Alert>;
-  }
+  // Closed (REG-03): the site's address then opens the sign-in page, as before.
+  if (open !== true) redirect("/login");
   return <RegisterForm orgUnits={(units ?? []) as { id: string; name: string }[]} />;
 }
 
@@ -31,15 +31,15 @@ export default function RegisterPage() {
           لتقديم بلاغات الأعطال ومتابعتها. حسابات الفنيين والمهندسين ينشئها المشرف.
         </p>
       </div>
+      <Alert tone="info">
+        عندك حساب بالفعل (موظف أو فني أو مهندس)؟{" "}
+        <Link href="/login" className="font-bold underline">
+          تسجيل الدخول
+        </Link>
+      </Alert>
       <Suspense fallback={<p className="text-body-md text-on-surface-variant">جارٍ التحميل…</p>}>
         <Register />
       </Suspense>
-      <p className="text-label-lg">
-        عندك حساب بالفعل؟{" "}
-        <Link href="/login" className="text-primary hover:underline">
-          تسجيل الدخول
-        </Link>
-      </p>
     </div>
   );
 }
