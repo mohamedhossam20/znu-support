@@ -134,15 +134,15 @@ async function TicketsContent({ searchParams }: { searchParams: Promise<Record<s
             {q && <input type="hidden" name="q" value={q} />}
             <label className="flex flex-col gap-xxs text-label-lg">
               مقدم البلاغ
-              <input name="reporter" defaultValue={filters.reporter} maxLength={60} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
+              <input name="reporter" defaultValue={filters.reporter} maxLength={60} className="h-10 w-full min-w-0 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
             </label>
             <label className="flex flex-col gap-xxs text-label-lg">
               المكان (مبنى، دور، قاعة)
-              <input name="place" defaultValue={filters.place} maxLength={60} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
+              <input name="place" defaultValue={filters.place} maxLength={60} className="h-10 w-full min-w-0 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
             </label>
             <label className="flex flex-col gap-xxs text-label-lg">
               نوع العطل
-              <select name="category" defaultValue={filters.category} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md">
+              <select name="category" defaultValue={filters.category} className="h-10 w-full min-w-0 rounded-sm border border-field-border bg-surface-high px-sm text-body-md">
                 <option value="">الكل</option>
                 {((categories ?? []) as { id: string; name: string }[]).map((c) => (
                   <option key={c.id} value={c.id}>
@@ -153,7 +153,7 @@ async function TicketsContent({ searchParams }: { searchParams: Promise<Record<s
             </label>
             <label className="flex flex-col gap-xxs text-label-lg">
               الفني
-              <select name="technician" defaultValue={filters.technician} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md">
+              <select name="technician" defaultValue={filters.technician} className="h-10 w-full min-w-0 rounded-sm border border-field-border bg-surface-high px-sm text-body-md">
                 <option value="">الكل</option>
                 {people.filter((p) => p.role === "technician").map((p) => (
                   <option key={p.id} value={p.id}>
@@ -164,7 +164,7 @@ async function TicketsContent({ searchParams }: { searchParams: Promise<Record<s
             </label>
             <label className="flex flex-col gap-xxs text-label-lg">
               المهندس
-              <select name="engineer" defaultValue={filters.engineer} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md">
+              <select name="engineer" defaultValue={filters.engineer} className="h-10 w-full min-w-0 rounded-sm border border-field-border bg-surface-high px-sm text-body-md">
                 <option value="">الكل</option>
                 {people.filter((p) => p.role === "engineer").map((p) => (
                   <option key={p.id} value={p.id}>
@@ -175,11 +175,11 @@ async function TicketsContent({ searchParams }: { searchParams: Promise<Record<s
             </label>
             <label className="flex flex-col gap-xxs text-label-lg">
               من تاريخ
-              <input type="date" name="from" defaultValue={filters.from} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
+              <input type="date" name="from" defaultValue={filters.from} className="h-10 w-full min-w-0 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
             </label>
             <label className="flex flex-col gap-xxs text-label-lg">
               إلى تاريخ
-              <input type="date" name="to" defaultValue={filters.to} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
+              <input type="date" name="to" defaultValue={filters.to} className="h-10 w-full min-w-0 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
             </label>
             <div className="flex items-end gap-xs">
               <button type="submit" className={buttonClass("primary")}>

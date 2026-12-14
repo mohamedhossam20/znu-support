@@ -49,11 +49,11 @@ export function ExportPanel({
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-md">
           <label htmlFor={`${id}-from`} className="flex flex-col gap-xxs text-label-lg">
             من تاريخ
-            <input id={`${id}-from`} type="date" name="from" defaultValue={from} required={datesRequired} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
+            <input id={`${id}-from`} type="date" name="from" defaultValue={from} required={datesRequired} className="h-10 w-full min-w-0 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
           </label>
           <label htmlFor={`${id}-to`} className="flex flex-col gap-xxs text-label-lg">
             إلى تاريخ
-            <input id={`${id}-to`} type="date" name="to" defaultValue={to} required={datesRequired} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
+            <input id={`${id}-to`} type="date" name="to" defaultValue={to} required={datesRequired} className="h-10 w-full min-w-0 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
           </label>
         </div>
         <p className="text-label-md text-on-surface-variant">

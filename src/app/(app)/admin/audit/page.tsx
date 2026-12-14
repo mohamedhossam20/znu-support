@@ -80,7 +80,7 @@ async function Audit({ searchParams }: { searchParams: Promise<Record<string, st
         <form action="/admin/audit" className="grid gap-md rounded-md border border-outline bg-surface-container p-md sm:grid-cols-2 xl:grid-cols-5">
           <label className="flex flex-col gap-xxs text-label-lg">
             العملية
-            <select name="action" defaultValue={f.action} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md">
+            <select name="action" defaultValue={f.action} className="h-10 w-full min-w-0 rounded-sm border border-field-border bg-surface-high px-sm text-body-md">
               <option value="">الكل</option>
               {Object.entries(AUDIT_ACTIONS).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -91,11 +91,11 @@ async function Audit({ searchParams }: { searchParams: Promise<Record<string, st
           </label>
           <label className="flex flex-col gap-xxs text-label-lg">
             المستخدم (الاسم أو اسم المستخدم)
-            <input name="actor" defaultValue={f.actor} maxLength={60} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
+            <input name="actor" defaultValue={f.actor} maxLength={60} className="h-10 w-full min-w-0 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
           </label>
           <label className="flex flex-col gap-xxs text-label-lg">
             نوع العنصر
-            <select name="entity" defaultValue={f.entity} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md">
+            <select name="entity" defaultValue={f.entity} className="h-10 w-full min-w-0 rounded-sm border border-field-border bg-surface-high px-sm text-body-md">
               <option value="">الكل</option>
               {Object.entries(ENTITIES).map(([k, v]) => (
                 <option key={k} value={k}>
@@ -106,11 +106,11 @@ async function Audit({ searchParams }: { searchParams: Promise<Record<string, st
           </label>
           <label className="flex flex-col gap-xxs text-label-lg">
             من تاريخ
-            <input type="date" name="from" defaultValue={f.from} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
+            <input type="date" name="from" defaultValue={f.from} className="h-10 w-full min-w-0 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
           </label>
           <label className="flex flex-col gap-xxs text-label-lg">
             إلى تاريخ
-            <input type="date" name="to" defaultValue={f.to} className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
+            <input type="date" name="to" defaultValue={f.to} className="h-10 w-full min-w-0 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
           </label>
           <div className="flex items-end gap-xs sm:col-span-2 xl:col-span-5">
             <button type="submit" className={buttonClass("primary")}>

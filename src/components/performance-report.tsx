@@ -35,11 +35,11 @@ export async function PerformanceReport({ base, searchParams }: { base: string; 
         <form action={base} className="flex flex-wrap items-end gap-md rounded-md border border-outline bg-surface-container p-md">
           <label className="flex flex-col gap-xxs text-label-lg">
             من تاريخ
-            <input type="date" name="from" defaultValue={from} required className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
+            <input type="date" name="from" defaultValue={from} required className="h-10 w-full min-w-0 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
           </label>
           <label className="flex flex-col gap-xxs text-label-lg">
             إلى تاريخ
-            <input type="date" name="to" defaultValue={to} required className="h-10 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
+            <input type="date" name="to" defaultValue={to} required className="h-10 w-full min-w-0 rounded-sm border border-field-border bg-surface-high px-sm text-body-md" />
           </label>
           <button type="submit" className={buttonClass("primary")}>
             عرض
