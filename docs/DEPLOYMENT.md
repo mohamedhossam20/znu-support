@@ -79,10 +79,16 @@ unset SEED_ADMIN_PASSWORD
 
 ## 4. نشر إصدار جديد
 
-بعد أن ينجح CI على `main` تُبنى الصورتان وتُرفعان إلى GHCR باسم الـ commit.
+**تلقائيًا (DEP-04):** ارفع على `main` وخلاص. GitHub Actions يختبر كل شيء، ولو نجح يبني الصورتين ويرفعهما على GHCR. السيرفر يبص كل دقيقتين (`auto-update.sh` من الـ cron)، وأول ما يلاقي صور الـ commit الجديد ينشره بـ `deploy.sh`. يعني التحديث يوصل السيرفر بعد ما CI يخلص بدقيقتين تقريبًا (CI نفسه حوالي 8 دقايق).
+- commit فشل في الاختبارات: صوره لا تُبنى، فلا يُنشر أبدًا، والسيرفر يستنى الـ commit اللي بعده.
+- إصدار فشل فحص الصحة بعد النشر: يرجع للسابق ويرسل تنبيهًا، ولا يحاول هو تاني (`deploy/.failed-release`). الـ commit التالي يُجرَّب عادي.
+- السجل: `/var/log/znu/deploy.log`.
+- لا باب مفتوح على السيرفر، ولا أسرار له على GitHub: السيرفر بيقرا المستودع والصور العامة بس.
+
+**يدويًا** (لإصدار معين، أو لو التحديث التلقائي متوقف):
 
 ```bash
-cd /opt/znu/app && git fetch && git checkout <commit>
+cd /opt/znu/app && git fetch && git checkout --detach <commit>
 deploy/scripts/deploy.sh <commit>
 ```
 

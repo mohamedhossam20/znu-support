@@ -61,3 +61,4 @@ supabase/.branches/
 /deploy/.env
 /deploy/certs/
 /deploy/.release
+/deploy/.failed-release
