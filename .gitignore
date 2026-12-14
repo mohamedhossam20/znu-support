@@ -50,3 +50,9 @@ supabase/.temp/
 supabase/.branches/
 
 .claude/
+
+# Playwright (test accounts and sessions of a run, reports)
+/test-results/
+/playwright-report/
+/tests/e2e/.state/
+/tests/load/.state/

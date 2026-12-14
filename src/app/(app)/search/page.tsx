@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { searchTerm } from "@/lib/search";
 import { ROLE_LABELS, type AppRole } from "@/lib/roles";
-import { Card, PageSkeleton, PageTitle, buttonClass } from "@/components/ui";
+import { Card, PageSkeleton, PageTitle, buttonClass, cx } from "@/components/ui";
 import { TICKET_LIST_COLUMNS, TicketList, type TicketRow } from "@/components/tickets/ticket-list";
 
 export const metadata: Metadata = { title: "البحث" };
@@ -99,9 +99,9 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
             minLength={2}
             maxLength={60}
             placeholder="رقم بلاغ، اسم، مبنى، قاعة…"
-            className="h-11 flex-1 rounded-sm border border-field-border bg-surface-high px-sm text-body-md"
+            className="h-11 min-w-0 flex-1 rounded-sm border border-field-border bg-surface-high px-sm text-body-md"
           />
-          <button type="submit" className={buttonClass("primary")}>
+          <button type="submit" className={cx(buttonClass("primary"), "shrink-0")}>
             بحث
           </button>
         </form>

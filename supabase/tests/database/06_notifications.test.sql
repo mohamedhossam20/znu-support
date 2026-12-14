@@ -96,9 +96,10 @@ select is(pg_temp.n('631', 'tech_new_assignment'), 3::bigint, 'the technician he
 select is(pg_temp.n('641', 'rep_status'), 3::bigint, 'the reporter is told a technician took it (optional, on by default)');
 select is(pg_temp.total('601') - pg_temp.n('601', 'admin_new_ticket') - pg_temp.n('601', 'admin_queued'), 0::bigint,
   'whoever acts is not told of their own action');
-select is((select link from public.notifications where user_id = '00000000-0000-0000-0000-000000000631' limit 1),
-  '/technician/tickets/' || (select ticket_number from public.tickets t join public.notifications nn on nn.ticket_id = t.id
-                             where nn.user_id = '00000000-0000-0000-0000-000000000631' limit 1),
+-- Each notification links to its own ticket (compared row by row, so the order does not matter).
+select is((select count(*) from public.notifications n join public.tickets t on t.id = n.ticket_id
+           where n.user_id = '00000000-0000-0000-0000-000000000631'
+             and n.link is distinct from '/technician/tickets/' || t.ticket_number), 0::bigint,
   'the technician''s opens the ticket in his area');
 
 select pg_temp.act_as('00000000-0000-0000-0000-000000000641');

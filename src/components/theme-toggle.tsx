@@ -1,12 +1,18 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { setThemeAction } from "@/app/(app)/account/actions";
 import { Icon } from "@/components/icons";
 
 export function ThemeToggle({ initial }: { initial: "light" | "dark" }) {
   const [theme, setTheme] = useState(initial);
   const [, startTransition] = useTransition();
+
+  // After signing in, the app is reached by a client-side redirect from the login page, so the
+  // theme script in <head> does not run again: apply the account's saved theme here (U1, CON-10).
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", initial === "dark");
+  }, [initial]);
 
   function toggle() {
     const next = theme === "dark" ? "light" : "dark";
