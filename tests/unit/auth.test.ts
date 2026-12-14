@@ -49,3 +49,16 @@ describe("tokens", () => {
     expect(hash).not.toContain(token);
   });
 });
+
+describe("normalizePhone (REG-02)", () => {
+  it("accepts the usual ways of typing an Egyptian mobile", async () => {
+    const { normalizePhone, EGYPT_MOBILE } = await import("@/lib/auth/phone");
+    for (const typed of ["01012345678", "010 1234 5678", "010-1234-5678", "+201012345678", "00201012345678"]) {
+      expect(normalizePhone(typed)).toBe("01012345678");
+    }
+    expect(EGYPT_MOBILE.test("01512345678")).toBe(true);
+    for (const bad of ["0101234567", "01312345678", "0221234567", "1012345678"]) {
+      expect(EGYPT_MOBILE.test(normalizePhone(bad))).toBe(false);
+    }
+  });
+});

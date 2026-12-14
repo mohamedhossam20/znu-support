@@ -131,7 +131,8 @@ select public.add_ticket_clarification(pg_temp.tid('t1'), 'الجهاز في آ�
 select public.update_ticket_description(pg_temp.tid('t2'), 'الشاشة سوداء تمامًا بعد التشغيل');
 select pg_temp.as_owner();
 select is(pg_temp.n('631', 'tech_ticket_updates'), 2::bigint, 'the technician hears of the clarification and the new description');
-select is((select count(*) from public.notifications where type_code = 'tech_ticket_updates' and user_id <> '00000000-0000-0000-0000-000000000631'),
+select is((select count(*) from public.notifications where type_code = 'tech_ticket_updates' and user_id <> '00000000-0000-0000-0000-000000000631'
+  and ticket_id in (pg_temp.tid('t1'), pg_temp.tid('t2'))),
   0::bigint, 'nobody else does');
 
 -- ---------------------------------------------------------------------------

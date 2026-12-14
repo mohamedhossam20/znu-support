@@ -5,6 +5,7 @@ import { AUTH_COOKIE, supabaseConfig } from "@/lib/supabase/config";
 /** Pages reachable without a session. Everything else requires login (Planning §4.5). */
 const PUBLIC_PATHS = [
   "/login",
+  "/register",
   "/verify-email",
   "/forgot-password",
   "/reset-password",

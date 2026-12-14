@@ -62,6 +62,19 @@ export async function setMaintenanceAction(_prev: ActionState, formData: FormDat
 }
 
 // ---------------------------------------------------------------------------
+// Self sign-up for reporters (REG-03)
+// ---------------------------------------------------------------------------
+export async function setSelfSignupAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("super_admin");
+  const open = formData.get("open") === "1";
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_self_signup", { p_open: open });
+  if (error) return { message: errorMessage(error) };
+  revalidatePath("/admin/settings/signup");
+  return { ok: true, message: open ? "تم فتح صفحة التسجيل." : "تم قفل صفحة التسجيل." };
+}
+
+// ---------------------------------------------------------------------------
 // Version history (§18.3, OPN-11)
 // ---------------------------------------------------------------------------
 export async function addReleaseAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

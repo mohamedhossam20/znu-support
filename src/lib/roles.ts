@@ -90,6 +90,7 @@ export const NAV: Record<AppRole, NavItem[]> = {
     { href: "/admin/settings/categories", label: "أنواع الأعطال", icon: "category" },
     { href: "/admin/settings/schedule", label: "مواعيد العمل", icon: "schedule" },
     { href: "/admin/settings/maintenance", label: "وضع الصيانة", icon: "maintenance" },
+    { href: "/admin/settings/signup", label: "التسجيل الذاتي", icon: "users" },
     { href: "/admin/settings/versions", label: "الإصدارات", icon: "version" },
     { href: "/admin/settings/backup", label: "النسخ الاحتياطي", icon: "backup" },
     { href: "/notifications", label: "الإشعارات", icon: "bell" },

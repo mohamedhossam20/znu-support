@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import type { ActionState } from "@/lib/errors";
-import { addReleaseAction, saveCategoryAction, setMaintenanceAction } from "@/lib/admin/actions";
+import { addReleaseAction, saveCategoryAction, setMaintenanceAction, setSelfSignupAction } from "@/lib/admin/actions";
 import { Alert, Badge, Button, Field, TextAreaField } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -138,6 +138,22 @@ export function MaintenanceForm({ on, message }: { on: boolean; message: string 
       <div>
         <SubmitButton variant={on ? "primary" : "danger"} pendingText="جارٍ الحفظ…">
           {on ? "إيقاف وضع الصيانة" : "تشغيل وضع الصيانة"}
+        </SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/** REG-03: open or close the public sign-up page. */
+export function SelfSignupForm({ open }: { open: boolean }) {
+  const [state, action] = useActionState<ActionState, FormData>(setSelfSignupAction, {});
+  return (
+    <form action={action} className="flex flex-col gap-md" noValidate>
+      {state.message && <Alert tone={state.ok ? "success" : "error"}>{state.message}</Alert>}
+      <input type="hidden" name="open" value={open ? "0" : "1"} />
+      <div>
+        <SubmitButton variant={open ? "danger" : "primary"} pendingText="جارٍ الحفظ…">
+          {open ? "قفل صفحة التسجيل" : "فتح صفحة التسجيل"}
         </SubmitButton>
       </div>
     </form>

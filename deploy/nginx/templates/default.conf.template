@@ -81,7 +81,7 @@ server {
     proxy_pass http://web;
     include /etc/nginx/snippets/proxy.conf;
   }
-  location ~ ^/(forgot-password|reset-password|verify-email|confirm-email) {
+  location ~ ^/(register|forgot-password|reset-password|verify-email|confirm-email) {
     limit_req zone=auth burst=30 nodelay;
     proxy_pass http://web;
     include /etc/nginx/snippets/proxy.conf;

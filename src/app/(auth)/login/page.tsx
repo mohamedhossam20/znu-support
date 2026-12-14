@@ -30,6 +30,12 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
       <Suspense fallback={<LoginForm next="" />}>
         <Notices searchParams={searchParams} />
       </Suspense>
+      <p className="text-label-lg">
+        ليس لديك حساب؟{" "}
+        <Link href="/register" className="text-primary hover:underline">
+          إنشاء حساب مقدم بلاغ
+        </Link>
+      </p>
       <div className="flex flex-wrap justify-between gap-xs text-label-lg">
         <Link href="/forgot-password" className="text-primary hover:underline">
           نسيت كلمة المرور؟
