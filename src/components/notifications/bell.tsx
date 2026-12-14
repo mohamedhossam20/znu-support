@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { browserClient } from "@/lib/supabase/browser";
+import { browserClient, type RealtimeConfig } from "@/lib/supabase/browser";
 import { markAllReadAction, openNotificationAction } from "@/lib/notifications/actions";
 import type { NotificationRow } from "@/lib/notifications/load";
 import { formatDateTime } from "@/lib/tickets/types";
@@ -20,13 +20,16 @@ export function NotificationBell({
   withSound,
   unread: initialUnread,
   recent: initialRecent,
+  realtime,
 }: {
+  realtime: RealtimeConfig;
   userId: string;
   withSound: boolean;
   unread: number;
   recent: NotificationRow[];
 }) {
   const router = useRouter();
+  const { url: realtimeUrl, anonKey: realtimeKey } = realtime;
   const [unread, setUnread] = useState(initialUnread);
   const [recent, setRecent] = useState(initialRecent);
   const [open, setOpen] = useState(false);
@@ -54,13 +57,11 @@ export function NotificationBell({
   }, [withSound]);
 
   useEffect(() => {
-    const supabase = browserClient();
+    const supabase = browserClient({ url: realtimeUrl, anonKey: realtimeKey });
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let stopped = false;
-    // The session comes from the cookie asynchronously; Realtime must carry it, or RLS hides every row.
-    void supabase.auth.getSession().then(async ({ data }) => {
-      if (stopped || !data.session) return;
-      await supabase.realtime.setAuth(data.session.access_token);
+    // Realtime must carry the user's token, or RLS hides every row: the client asks the server for it.
+    void supabase.realtime.setAuth().then(() => {
       if (stopped) return;
       channel = supabase
         // A fresh name each time: channel() returns an existing channel with the same name, even one being removed.
@@ -83,7 +84,7 @@ export function NotificationBell({
       stopped = true;
       if (channel) void supabase.removeChannel(channel);
     };
-  }, [userId, withSound, router]);
+  }, [userId, withSound, router, realtimeUrl, realtimeKey]);
 
   useEffect(() => {
     if (!open) return;

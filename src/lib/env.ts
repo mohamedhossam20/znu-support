@@ -1,4 +1,5 @@
 import "server-only";
+import { supabaseConfig } from "@/lib/supabase/config";
 
 function required(name: string): string {
   const value = process.env[name];
@@ -8,10 +9,10 @@ function required(name: string): string {
 
 export const serverEnv = {
   get supabaseUrl() {
-    return required("NEXT_PUBLIC_SUPABASE_URL");
+    return supabaseConfig.url;
   },
   get supabaseAnonKey() {
-    return required("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+    return supabaseConfig.anonKey;
   },
   get serviceRoleKey() {
     return required("SUPABASE_SERVICE_ROLE_KEY");

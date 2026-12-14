@@ -1,18 +1,18 @@
 // Push worker (ARCHITECTURE §8): reads push_outbox and sends Web Push (VAPID) to every browser
 // the user subscribed. In-app notifications never depend on it. Run: npm run push-worker
-// Needs NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, NEXT_PUBLIC_VAPID_PUBLIC_KEY,
-// VAPID_PRIVATE_KEY and VAPID_SUBJECT (mailto: or https: contact of the operator).
+// Needs SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL in development), SUPABASE_SERVICE_ROLE_KEY,
+// VAPID_PUBLIC_KEY (or NEXT_PUBLIC_VAPID_PUBLIC_KEY), VAPID_PRIVATE_KEY and VAPID_SUBJECT
+// (mailto: or https: contact of the operator).
 import { createClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 
-const env = (name) => {
-  const v = process.env[name];
-  if (!v) throw new Error(`Missing environment variable ${name}`);
-  return v;
+const env = (...names) => {
+  for (const name of names) if (process.env[name]) return process.env[name];
+  throw new Error(`Missing environment variable ${names[0]}`);
 };
 
-webpush.setVapidDetails(env("VAPID_SUBJECT"), env("NEXT_PUBLIC_VAPID_PUBLIC_KEY"), env("VAPID_PRIVATE_KEY"));
-const db = createClient(env("NEXT_PUBLIC_SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
+webpush.setVapidDetails(env("VAPID_SUBJECT"), env("VAPID_PUBLIC_KEY", "NEXT_PUBLIC_VAPID_PUBLIC_KEY"), env("VAPID_PRIVATE_KEY"));
+const db = createClient(env("SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 

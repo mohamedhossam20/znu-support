@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { io } from "next/cache";
 import { serverEnv } from "@/lib/env";
+import { AUTH_COOKIE } from "@/lib/supabase/config";
 
 /** Supabase client acting as the signed-in user (RLS applies). One per request. */
 export async function createClient() {
@@ -10,6 +11,7 @@ export async function createClient() {
   await io();
   const cookieStore = await cookies();
   return createServerClient(serverEnv.supabaseUrl, serverEnv.supabaseAnonKey, {
+    cookieOptions: { name: AUTH_COOKIE },
     cookies: {
       getAll() {
         return cookieStore.getAll();

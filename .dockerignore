@@ -1,0 +1,17 @@
+# Never in an image: secrets, data, local state (the images are public, DEP-03).
+.env*
+!.env.example
+backups/
+*.xlsx
+*.csv
+node_modules/
+.next/
+.git/
+.github/
+test-results/
+playwright-report/
+tests/
+supabase/.temp/
+deploy/
+docs/
+*.md

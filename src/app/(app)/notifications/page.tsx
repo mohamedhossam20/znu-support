@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { supabaseConfig } from "@/lib/supabase/config";
 import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth/dal";
@@ -79,7 +80,7 @@ async function Center({ searchParams }: { searchParams: Promise<Record<string, s
           </Card>
           <Card className="flex flex-col gap-sm">
             <h2 className="text-title-md">إشعارات المتصفح (Push)</h2>
-            <PushSetting publicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY || null} />
+            <PushSetting publicKey={supabaseConfig.vapidPublicKey} />
           </Card>
           {user.role !== "reporter" && (
             <Card className="flex flex-col gap-sm">

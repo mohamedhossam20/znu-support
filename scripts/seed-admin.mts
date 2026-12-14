@@ -17,7 +17,7 @@ function env(name: string): string {
   return v;
 }
 
-const url = env("NEXT_PUBLIC_SUPABASE_URL");
+const url = process.env.SUPABASE_URL || env("NEXT_PUBLIC_SUPABASE_URL");
 const serviceKey = env("SUPABASE_SERVICE_ROLE_KEY");
 const fullName = env("SEED_ADMIN_NAME").trim();
 const username = env("SEED_ADMIN_USERNAME").trim().toLowerCase();

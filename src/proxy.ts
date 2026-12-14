@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { AUTH_COOKIE, supabaseConfig } from "@/lib/supabase/config";
 
 /** Pages reachable without a session. Everything else requires login (Planning §4.5). */
 const PUBLIC_PATHS = [
@@ -10,6 +11,7 @@ const PUBLIC_PATHS = [
   "/confirm-email",
   "/session-ended",
   "/403",
+  "/api/health",
 ];
 
 const isPublic = (path: string) => PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
@@ -22,9 +24,10 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    supabaseConfig.url,
+    supabaseConfig.anonKey,
     {
+      cookieOptions: { name: AUTH_COOKIE },
       cookies: {
         getAll() {
           return request.cookies.getAll();

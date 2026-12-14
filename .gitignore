@@ -56,3 +56,8 @@ supabase/.branches/
 /playwright-report/
 /tests/e2e/.state/
 /tests/load/.state/
+
+# Server files (deploy/): keys, certificates, state. Never in git.
+/deploy/.env
+/deploy/certs/
+/deploy/.release

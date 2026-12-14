@@ -27,6 +27,8 @@ export default defineConfig({
   globalTeardown: "./tests/e2e/global-teardown.ts",
   use: {
     baseURL,
+    // The local server trial (deploy/) uses a self-signed certificate.
+    ignoreHTTPSErrors: process.env.E2E_IGNORE_HTTPS_ERRORS === "1",
     locale: "ar-EG",
     timezoneId: "Africa/Cairo",
     channel,

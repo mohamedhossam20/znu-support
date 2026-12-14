@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { requireUser } from "@/lib/auth/dal";
+import { getCurrentUser, requireUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { errorMessage } from "@/lib/errors";
 import { safeLink } from "@/lib/notifications/load";
@@ -64,4 +64,17 @@ export async function deletePushSubscriptionAction(endpoint: string) {
   if (typeof endpoint !== "string" || endpoint.length > 1000) return;
   const supabase = await createClient();
   await supabase.rpc("delete_push_subscription", { p_endpoint: endpoint });
+}
+
+/**
+ * The signed-in user's current access token, for Realtime in the browser. The browser never
+ * renews the session itself (only the server does, on each request), so the two never race to
+ * use the same refresh token, and the login service needs no public address (ARCHITECTURE §2).
+ */
+export async function realtimeTokenAction(): Promise<string | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getSession();
+  return data.session?.access_token ?? null;
 }

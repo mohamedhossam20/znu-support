@@ -100,3 +100,50 @@ jobs:
             test-results/
           retention-days: 7
       - run: npx supabase stop
+
+  # Release images (DEP-03): only from main, only after every test passed. Public on GHCR, so
+  # nothing secret or server-specific is built in; the server reads all of it at run time.
+  images:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [app, database, e2e]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: web
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/znu-support-web:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/znu-support-web:latest
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+      - name: Push worker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: worker
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/znu-support-worker:${{ github.sha }}
+            ghcr.io/${{ github.repository_owner }}/znu-support-worker:latest
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=worker
+          cache-to: type=gha,scope=worker,mode=max
+      - name: Images must hold no keys or env files
+        run: |
+          img=ghcr.io/${{ github.repository_owner }}/znu-support-web:${{ github.sha }}
+          docker run --rm --entrypoint sh "$img" -c \
+            '! find / -name ".env*" -not -path "/proc/*" 2>/dev/null | grep . && ! grep -rlE "eyJhbGciOi|BEGIN (RSA|EC) PRIVATE|ci-service-role-marker" /app'
