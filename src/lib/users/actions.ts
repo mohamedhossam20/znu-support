@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generatePassword } from "@/lib/auth/password";
 import { usernameBase } from "@/lib/auth/username";
-import { sendAuthLink } from "@/lib/auth/links";
+import { endAllSessions } from "@/lib/auth/sessions";
 import { manageableRoles, ROLES } from "@/lib/roles";
 import { errorMessage, GENERIC_ERROR, type ActionState } from "@/lib/errors";
 
@@ -61,7 +61,7 @@ const refresh = () => {
 };
 
 export type CreateUserState = ActionState & {
-  credentials?: { username: string; password: string; email: string; emailSent: boolean };
+  credentials?: { username: string; password: string };
 };
 
 /**
@@ -84,7 +84,7 @@ export async function createUserAction(_prev: CreateUserState, formData: FormDat
   const { data: created, error: authError } = await admin.auth.admin.createUser({
     email: input.email,
     password,
-    email_confirm: false,
+    email_confirm: true,
   });
   if (authError || !created.user) {
     return authError?.code === "email_exists"
@@ -109,15 +109,8 @@ export async function createUserAction(_prev: CreateUserState, formData: FormDat
     return { message: errorMessage(error), values };
   }
 
-  let emailSent = true;
-  try {
-    await sendAuthLink("verify_email", created.user.id, input.email);
-  } catch {
-    emailSent = false;
-  }
-
   refresh();
-  return { ok: true, credentials: { username, password, email: input.email, emailSent } };
+  return { ok: true, credentials: { username, password } };
 }
 
 export async function updateUserAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -142,54 +135,6 @@ export async function updateUserAction(_prev: ActionState, formData: FormData): 
 }
 
 const idSchema = z.uuid();
-
-const correctEmailSchema = z.object({ id: idSchema, email: z.email("أدخل بريدًا إلكترونيًا صحيحًا").max(254) });
-
-/**
- * USR-01: fixes a mistyped email on an account that is not verified yet. The database checks the
- * caller and stops the links sent to the wrong address; then Auth follows, and a new link goes out.
- */
-export async function correctEmailAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const actor = await requireRole("super_admin", "engineer");
-  const values = readForm(formData);
-  const parsed = correctEmailSchema.safeParse({ id: values.id, email: values.email.trim().toLowerCase() });
-  if (!parsed.success) return fieldError(parsed.error, values);
-  const { id, email } = parsed.data;
-
-  const supabase = await createClient();
-  const { data: target } = await supabase.from("profiles").select("email, is_active").eq("id", id).maybeSingle();
-  if (!target) return { message: errorMessage({ message: "not_found" }), values };
-  if (!target.is_active) return { message: "الحساب معطّل. فعّله أولًا.", values };
-  if (target.email.toLowerCase() === email) return { fieldErrors: { email: "هذا هو البريد المسجّل حاليًا" }, values };
-
-  const { error } = await supabase.rpc("admin_correct_email", { p_target: id, p_email: email });
-  if (error) {
-    return error.message === "email_taken"
-      ? { fieldErrors: { email: errorMessage(error) }, values }
-      : { message: errorMessage(error), values };
-  }
-
-  const admin = createAdminClient();
-  const { error: authError } = await admin.auth.admin.updateUserById(id, { email });
-  if (authError) {
-    // Sign-in still uses the old address: put our copy back so the two stay the same.
-    const { error: undoError } = await supabase.rpc("admin_correct_email", { p_target: id, p_email: target.email });
-    if (undoError) console.error("correct-email: profile not restored", undoError.message);
-    return authError.code === "email_exists"
-      ? { fieldErrors: { email: errorMessage({ message: "email_taken" }) }, values }
-      : { message: GENERIC_ERROR, values };
-  }
-
-  refresh();
-  try {
-    await sendAuthLink("verify_email", id, email);
-  } catch (e) {
-    console.error("correct-email: link not sent", e instanceof Error ? e.message : "unknown");
-    return { ok: true, message: "تم تصحيح البريد، لكن تعذّر إرسال رابط التحقق. أعد إرساله من زر «رابط التحقق»." };
-  }
-  await admin.rpc("audit_event", { p_actor: actor.id, p_action: "verification_link_sent", p_target: id });
-  return { ok: true, message: `تم تصحيح البريد، وأُرسل رابط تحقق جديد إلى ${email} (صالح 24 ساعة).` };
-}
 
 export async function setActiveAction(id: string, active: boolean): Promise<ActionState> {
   await requireRole("super_admin", "engineer");
@@ -220,36 +165,26 @@ export async function unlockAction(id: string): Promise<ActionState> {
   return { ok: true, message: "تم فك قفل الحساب." };
 }
 
-/** OPN-04: the admin never sees or sets a password; a reset link goes to the user's email. */
-export async function sendUserLinkAction(id: string, kind: "reset_password" | "verify_email"): Promise<ActionState> {
-  const actor = await requireRole("super_admin", "engineer");
+export type NewPasswordState = ActionState & { credentials?: { username: string; password: string } };
+
+/**
+ * USR-02: the Super Admin replaces a forgotten password. The old one stops, every device is signed
+ * out, and the new one is returned once. The database checks the caller, lifts a lock and audits it.
+ */
+export async function newPasswordAction(id: string): Promise<NewPasswordState> {
+  await requireRole("super_admin");
   if (!idSchema.safeParse(id).success) return { message: GENERIC_ERROR };
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("assert_can_manage_user", { p_target: id });
+  const { error } = await supabase.rpc("admin_begin_password_reset", { p_target: id });
   if (error) return { message: errorMessage(error) };
+  const { data: target } = await supabase.from("profiles").select("username").eq("id", id).single();
 
-  const { data: target } = await supabase
-    .from("profiles")
-    .select("email, is_active, email_verified_at")
-    .eq("id", id)
-    .single();
-  if (!target?.is_active) return { message: "الحساب معطّل. فعّله أولًا." };
-  if (kind === "verify_email" && target.email_verified_at) return { message: "البريد مؤكد بالفعل." };
+  const password = generatePassword();
+  const { data: updated, error: authError } = await createAdminClient().auth.admin.updateUserById(id, { password });
+  if (authError || !updated.user?.email || !target) return { message: GENERIC_ERROR };
 
-  try {
-    const result = await sendAuthLink(kind, id, target.email);
-    if (result === "throttled") return { message: "تم إرسال رابط منذ أقل من دقيقة. انتظر قليلًا." };
-  } catch {
-    return { message: "تعذّر إرسال البريد الآن. حاول مرة أخرى بعد قليل." };
-  }
-  await createAdminClient().rpc("audit_event", {
-    p_actor: actor.id,
-    p_action: kind === "reset_password" ? "password_reset_link_sent" : "verification_link_sent",
-    p_target: id,
-  });
-  return {
-    ok: true,
-    message: kind === "reset_password" ? "تم إرسال رابط تعيين كلمة المرور (صالح 15 دقيقة)." : "تم إرسال رابط التحقق (صالح 24 ساعة).",
-  };
+  await endAllSessions(updated.user.email, password);
+  refresh();
+  return { ok: true, credentials: { username: target.username, password } };
 }

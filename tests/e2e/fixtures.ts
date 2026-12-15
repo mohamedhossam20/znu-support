@@ -52,24 +52,6 @@ export async function device(browser: Browser, persona: Persona, viewport = { wi
   return { context, page };
 }
 
-const MAILPIT = process.env.MAILPIT_URL ?? "http://127.0.0.1:54324";
-
-/** The newest link to `path` sent to `email` (local mail catcher), waiting for it to arrive. */
-export async function mailLink(email: string, path: string, after = new Date(0)): Promise<string> {
-  for (let i = 0; i < 30; i++) {
-    const res = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}&limit=10`);
-    const list = (await res.json()) as { messages: Array<{ ID: string; Created: string }> };
-    for (const m of list.messages ?? []) {
-      if (new Date(m.Created) < after) continue;
-      const msg = (await (await fetch(`${MAILPIT}/api/v1/message/${m.ID}`)).json()) as { Text: string; HTML: string };
-      const found = `${msg.Text}\n${msg.HTML}`.match(new RegExp(`https?://[^\\s"'<>]+${path}\\?token=[^\\s"'<>&]+`));
-      if (found) return found[0].replace(/&amp;/g, "&");
-    }
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw new Error(`no ${path} link for ${email}`);
-}
-
 /** No sideways scrolling: the page fits its screen width (U2). */
 export async function expectNoHorizontalScroll(page: Page, label = page.url()) {
   const { scroll, width } = await page.evaluate(() => ({

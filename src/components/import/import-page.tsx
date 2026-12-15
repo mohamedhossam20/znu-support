@@ -127,7 +127,7 @@ async function Start({ base, allowed, entity }: { base: string; allowed: ImportE
           <p className="text-label-md text-on-surface-variant">
             الصف الأول عناوين الأعمدة، وكل صف بعده سجل واحد. الحد الأقصى {def.maxRows} صف في الملف.
             {entity === "places" && " المبنى أو الدور غير الموجود يُنشأ، والموجود يُستخدم كما هو دون تعديل."}
-            {entity === "users" && " بعد التأكيد يُنزَّل ملف بأسماء الدخول وكلمات السر مرة واحدة فقط، ويصل لكل مستخدم رابط على بريده."}
+            {entity === "users" && " بعد التأكيد يُنزَّل ملف بأسماء الدخول وكلمات السر مرة واحدة فقط."}
           </p>
         </Card>
         <Card>

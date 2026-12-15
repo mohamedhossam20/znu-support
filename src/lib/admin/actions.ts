@@ -75,6 +75,29 @@ export async function setSelfSignupAction(_prev: ActionState, formData: FormData
 }
 
 // ---------------------------------------------------------------------------
+// Whom to contact for a forgotten password (USR-02)
+// ---------------------------------------------------------------------------
+export async function setSupportContactAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireRole("super_admin");
+  const values = read(formData, ["name", "phone"]);
+  const parsed = z
+    .object({
+      name: z.string().trim().min(3, "الاسم 3 أحرف على الأقل").max(120, "الاسم طويل جدًا"),
+      phone: z.string().regex(/^\+?[0-9]{3,15}$/, "رقم الهاتف أرقام فقط (3–15 رقمًا)"),
+    })
+    .safeParse({ name: values.name, phone: values.phone.replace(/[\s-]/g, "") });
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    return { fieldErrors: { [String(issue.path[0])]: issue.message }, values };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_set_support_contact", { p_name: parsed.data.name, p_phone: parsed.data.phone });
+  if (error) return { message: errorMessage(error), values };
+  revalidatePath("/admin/settings/contact");
+  return { ok: true, message: "تم حفظ رقم التواصل." };
+}
+
+// ---------------------------------------------------------------------------
 // Version history (§18.3, OPN-11)
 // ---------------------------------------------------------------------------
 export async function addReleaseAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

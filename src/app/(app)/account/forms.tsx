@@ -31,7 +31,7 @@ export function EmailForm({ email }: { email: string }) {
         البريد الحالي: <span dir="ltr">{email}</span>
       </p>
       <Field label="البريد الجديد" name="email" type="email" ltr autoComplete="email" required error={state.fieldErrors?.email} />
-      <SubmitButton className="self-start">إرسال رابط التأكيد</SubmitButton>
+      <SubmitButton className="self-start">تغيير البريد</SubmitButton>
     </form>
   );
 }

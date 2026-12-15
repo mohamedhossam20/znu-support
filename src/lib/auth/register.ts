@@ -4,7 +4,6 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clientIp } from "@/lib/request";
 import { passwordSchema } from "@/lib/auth/password";
-import { sendAuthLink } from "@/lib/auth/links";
 import { EGYPT_MOBILE, normalizePhone } from "@/lib/auth/phone";
 import { errorMessage, GENERIC_ERROR, type ActionState } from "@/lib/errors";
 
@@ -22,14 +21,14 @@ const schema = z
   })
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "كلمتا المرور غير متطابقتين" });
 
-export type RegisterState = ActionState & { done?: { username: string; email: string; emailSent: boolean } };
+export type RegisterState = ActionState & { done?: { username: string } };
 
 const FIELD_OF: Record<string, string> = { username_taken: "username", email_taken: "email", invalid_org_unit: "orgUnitId" };
 
 /**
  * Self sign-up for reporters (REG-01..03). Same order as an account the admin creates: the Auth
- * user first (unconfirmed), then the profile through the database, which checks again that
- * sign-up is open and within the per-address limit. Nothing works until the email is verified.
+ * user first, then the profile through the database, which checks again that
+ * sign-up is open and within the per-address limit. The account works at once (USR-02).
  */
 export async function registerAction(_prev: RegisterState, formData: FormData): Promise<RegisterState> {
   const values = Object.fromEntries(
@@ -67,7 +66,7 @@ export async function registerAction(_prev: RegisterState, formData: FormData): 
   const { data: created, error: authError } = await admin.auth.admin.createUser({
     email: input.email,
     password: input.password,
-    email_confirm: false,
+    email_confirm: true,
   });
   if (authError || !created.user) {
     if (authError?.code === "email_exists") return refuse("email_taken");
@@ -90,12 +89,5 @@ export async function registerAction(_prev: RegisterState, formData: FormData): 
     return refuse(error.message);
   }
 
-  let emailSent = true;
-  try {
-    await sendAuthLink("verify_email", created.user.id, input.email);
-  } catch (e) {
-    emailSent = false;
-    console.error("register: verification link not sent", e instanceof Error ? e.message : "unknown");
-  }
-  return { ok: true, done: { username: input.username, email: input.email, emailSent } };
+  return { ok: true, done: { username: input.username } };
 }

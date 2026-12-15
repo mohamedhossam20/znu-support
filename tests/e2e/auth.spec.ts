@@ -1,13 +1,11 @@
-import { device, expect, login, mailLink, open, submitLogin, test } from "./fixtures";
-import { newPassword, service } from "./seed";
+import { device, expect, login, open, submitLogin, test } from "./fixtures";
+import { service } from "./seed";
 
-// TESTING_PLAN §3.1 (A1–A8) in a real browser, against the real Auth server and mail catcher.
+// TESTING_PLAN §3.1 (A1–A8) in a real browser, against the real Auth server. USR-02 removed the email links (A7, A8).
 
 const INVALID = "اسم المستخدم أو كلمة المرور غير صحيحة.";
-const SENT_IF_EXISTS = /لو البريد مسجّل في النظام/;
-const EXPIRED = /الرابط غير صالح أو انتهت صلاحيته/;
 
-test.describe("sign-in (A1, A4, A5, A6, A7)", () => {
+test.describe("sign-in (A1, A4, A5, A6)", () => {
   for (const [persona, home] of [
     ["admin", "/admin"],
     ["engineer", "/engineer"],
@@ -69,77 +67,40 @@ test.describe("sign-in (A1, A4, A5, A6, A7)", () => {
     await login(page, "engineer");
     await expect(page.getByText(/تم إيقاف محاولات الدخول مؤقتًا/)).toBeVisible();
   });
-
-  test("A7: an unconfirmed account cannot sign in; only the newest link confirms it", async ({ page, state }) => {
-    const u = state.users.unverified;
-    await login(page, "unverified");
-    await expect(page.getByText(/يجب تأكيد بريدك الإلكتروني قبل أول دخول/)).toBeVisible();
-
-    const since = new Date(Date.now() - 1000);
-    await open(page, "/verify-email");
-    await page.getByLabel(/البريد/).fill(u.email);
-    await page.getByRole("button", { name: "إرسال رابط جديد" }).click();
-    await expect(page.getByText(SENT_IF_EXISTS)).toBeVisible();
-    const first = await mailLink(u.email, "/verify-email", since);
-
-    // A second link within 60 seconds is held back on purpose (no mail flooding): move the first
-    // link back in time instead of waiting.
-    await service()
-      .from("auth_tokens")
-      .update({ created_at: new Date(Date.now() - 120_000).toISOString() })
-      .eq("user_id", u.id)
-      .eq("purpose", "verify_email");
-    const since2 = new Date();
-    await open(page, "/verify-email");
-    await page.getByLabel(/البريد/).fill(u.email);
-    await page.getByRole("button", { name: "إرسال رابط جديد" }).click();
-    await expect(page.getByText(SENT_IF_EXISTS)).toBeVisible();
-    const second = await mailLink(u.email, "/verify-email", since2);
-    expect(second).not.toBe(first);
-
-    await open(page, first);
-    await page.getByRole("button", { name: "تأكيد البريد الإلكتروني" }).click();
-    await expect(page.getByText(EXPIRED)).toBeVisible();
-
-    await open(page, second);
-    await page.getByRole("button", { name: "تأكيد البريد الإلكتروني" }).click();
-    await expect(page.getByText(EXPIRED)).toHaveCount(0);
-    await login(page, "unverified");
-    await expect(page).toHaveURL(/\/home$/);
-  });
 });
 
-test.describe("passwords and sessions (A2, A3, A8)", () => {
-  test("A8: forgot password answers the same for an unknown email", async ({ page }) => {
-    await open(page, "/forgot-password");
-    await page.getByLabel(/البريد/).fill("nobody.at.all@example.test");
-    await page.getByRole("button", { name: "إرسال الرابط" }).click();
-    await expect(page.getByText(SENT_IF_EXISTS)).toBeVisible();
-  });
-
-  test("A2 + A3 + A8: two devices; a reset link works once and ends the other session", async ({ browser, page, state }) => {
+test.describe("passwords and sessions (A2, A3, USR-02)", () => {
+  test("A2 + A3 + USR-02: the admin makes a new password; the old one and the other sessions end", async ({ browser, page, state }) => {
+    test.slow(); // four signed-in browsers
     const u = state.users.password;
     const a = await device(browser, "password");
     const b = await device(browser, "password");
     await expect(a.page).toHaveURL(/\/home$/);
     await expect(b.page).toHaveURL(/\/home$/);
 
-    const since = new Date(Date.now() - 1000);
-    await open(page, "/forgot-password");
-    await page.getByLabel(/البريد/).fill(u.email);
-    await page.getByRole("button", { name: "إرسال الرابط" }).click();
-    await expect(page.getByText(SENT_IF_EXISTS)).toBeVisible();
-    const link = await mailLink(u.email, "/reset-password", since);
+    const admin = await device(browser, "admin");
+    await open(admin.page, "/admin/settings/contact");
+    await admin.page.getByLabel("اسم المشرف").fill("مشرف الاختبار الآلي");
+    await admin.page.getByLabel("رقم الهاتف").fill("010 1234 5678");
+    await admin.page.getByRole("button", { name: "حفظ", exact: true }).click();
+    await expect(admin.page.getByText("تم حفظ رقم التواصل.")).toBeVisible();
 
-    const fresh = newPassword();
-    await open(page, link);
-    await page.getByLabel("كلمة المرور الجديدة").fill(fresh);
-    await page.getByLabel("تأكيد كلمة المرور").fill(fresh);
-    await page.getByRole("button", { name: "حفظ كلمة المرور" }).click();
-    await expect(page).toHaveURL(/\/login\?reset=1/);
+    // What the user sees: whom to contact, and no email form.
+    await open(page, "/login");
+    await page.getByRole("link", { name: "نسيت كلمة المرور؟" }).click();
+    await expect(page.getByText("مشرف الاختبار الآلي")).toBeVisible();
+    await expect(page.getByRole("link", { name: "01012345678" })).toHaveAttribute("href", "tel:01012345678");
+    await expect(page.getByRole("textbox")).toHaveCount(0);
 
-    await page.goto(link);
-    await expect(page.getByText(EXPIRED)).toBeVisible();
+    await open(admin.page, `/admin/users?q=${u.username}`);
+    const row = admin.page.getByRole("listitem").filter({ hasText: u.username });
+    await row.getByRole("button", { name: "كلمة مرور جديدة" }).click();
+    const dialog = admin.page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "إنشاء كلمة مرور" }).click();
+    await expect(dialog.getByText("كلمة المرور تظهر هذه المرة فقط")).toBeVisible();
+    const [username, fresh] = await dialog.locator("p.font-mono").allInnerTexts();
+    expect(username).toBe(u.username);
+    await admin.context.close();
 
     await login(page, "password");
     await expect(page.getByText(INVALID)).toBeVisible();
@@ -153,5 +114,28 @@ test.describe("passwords and sessions (A2, A3, A8)", () => {
       await d.context.close();
     }
     state.users.password.password = fresh;
+  });
+
+  test("USR-02: an account the admin creates signs in at once, with no email step", async ({ browser, page, state }) => {
+    const fullName = `فني بدون تأكيد ${state.tag}`;
+    const admin = await device(browser, "admin");
+    await open(admin.page, "/admin/users");
+    await admin.page.getByRole("button", { name: "إضافة مستخدم" }).click();
+    const dialog = admin.page.getByRole("dialog");
+    await dialog.getByLabel("الاسم الكامل").fill(fullName);
+    await dialog.getByLabel("البريد الإلكتروني").fill(`e2e.direct.${state.tag}@example.test`);
+    await dialog.getByLabel("الدور").selectOption("technician");
+    await dialog.getByRole("button", { name: "إنشاء الحساب" }).click();
+    await expect(dialog.getByText("كلمة المرور المؤقتة")).toBeVisible();
+    const [username, password] = await dialog.locator("p.font-mono").allInnerTexts();
+    await admin.context.close();
+
+    await open(page, "/login");
+    await submitLogin(page, username, password);
+    await expect(page).toHaveURL(/\/technician/);
+
+    // Can never sign in again after the run, like the seeded accounts.
+    const { data } = await service().from("profiles").update({ is_active: false }).eq("username", username).select("id").single();
+    await service().auth.admin.updateUserById(data!.id, { ban_duration: "876000h" });
   });
 });

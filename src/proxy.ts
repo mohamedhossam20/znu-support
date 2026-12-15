@@ -6,10 +6,7 @@ import { AUTH_COOKIE, supabaseConfig } from "@/lib/supabase/config";
 const PUBLIC_PATHS = [
   "/login",
   "/register",
-  "/verify-email",
   "/forgot-password",
-  "/reset-password",
-  "/confirm-email",
   "/session-ended",
   "/403",
   "/api/health",

@@ -34,7 +34,7 @@ export async function UsersPage({
   let query = supabase
     .from("profiles")
     .select(
-      "id, full_name, username, email, phone, role, org_unit_id, department, is_active, locked_until, email_verified_at, org_units(name)",
+      "id, full_name, username, email, phone, role, org_unit_id, department, is_active, locked_until, org_units(name)",
       { count: "exact" },
     )
     .in("role", roleFilter ? [roleFilter] : roles)
@@ -66,7 +66,6 @@ export async function UsersPage({
       department: p.department ?? "",
       isActive: p.is_active,
       locked: isFuture(p.locked_until),
-      verified: Boolean(p.email_verified_at),
       isSelf: p.id === actor.id,
     };
   });
@@ -115,7 +114,7 @@ export async function UsersPage({
           <button type="submit" className={buttonClass("secondary")}>عرض</button>
         </form>
 
-        <UsersTable rows={rows} roles={roles} orgUnits={orgUnits} canUnlock={actor.role === "super_admin"} />
+        <UsersTable rows={rows} roles={roles} orgUnits={orgUnits} canUnlock={actor.role === "super_admin"} canResetPassword={actor.role === "super_admin"} />
 
         {totalPages > 1 && (
           <nav aria-label="الصفحات" className="mt-md flex items-center justify-between text-label-lg">

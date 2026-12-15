@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
-import { expect, mailLink, open, signIn, submitLogin, test } from "./fixtures";
+import { expect, open, signIn, submitLogin, test } from "./fixtures";
 import { newPassword, service } from "./seed";
 
-// Self sign-up for reporters (REG-01..03): register, verify the email, sign in; the Super Admin
+// Self sign-up for reporters (REG-01..03): register, then sign in; the Super Admin
 // can close the page.
 
 test.describe.serial("self sign-up (REG-01..03)", () => {
@@ -16,7 +16,7 @@ test.describe.serial("self sign-up (REG-01..03)", () => {
     await db.from("system_settings").update({ value: true }).eq("key", "self_signup_open");
   });
 
-  test("a new reporter registers, must verify the email, then signs in", async ({ page, state }) => {
+  test("a new reporter registers, then signs in at once", async ({ page, state }) => {
     const tag = randomBytes(4).toString("hex");
     const username = `e2e.reg${tag}`;
     const email = `e2e.reg.${tag}@test.local`;
@@ -38,7 +38,6 @@ test.describe.serial("self sign-up (REG-01..03)", () => {
     await page.getByLabel("تأكيد كلمة المرور").fill(password);
 
     // The college is required (CON-11).
-    const since = new Date(Date.now() - 1000);
     await page.getByRole("button", { name: "إنشاء الحساب" }).click();
     await expect(page.getByText("اختر الكلية أو الإدارة من القائمة")).toBeVisible();
     await page.getByLabel("الكلية أو الإدارة").selectOption(state.orgUnitId);
@@ -55,15 +54,7 @@ test.describe.serial("self sign-up (REG-01..03)", () => {
     expect(profile).toMatchObject({ role: "reporter", phone: "01001234567", org_unit_id: state.orgUnitId });
     created.push(profile!.id);
 
-    // Not before the email is verified (CON-01).
-    await open(page, "/login");
-    await submitLogin(page, username, password);
-    await expect(page.getByText(/يجب تأكيد بريدك الإلكتروني قبل أول دخول/)).toBeVisible();
-
-    await open(page, await mailLink(email, "/verify-email", since));
-    await page.getByRole("button", { name: "تأكيد البريد الإلكتروني" }).click();
-    await expect(page.getByText(/تم تأكيد بريدك الإلكتروني/)).toBeVisible();
-
+    // The account works at once, with no email step (USR-02).
     await open(page, "/login");
     await submitLogin(page, username, password);
     await expect(page).toHaveURL(/\/home$/);

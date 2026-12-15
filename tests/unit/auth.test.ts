@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { usernameBase } from "@/lib/auth/username";
 import { generatePassword, passwordSchema } from "@/lib/auth/password";
-import { hashToken, newToken } from "@/lib/auth/tokens";
 
 describe("usernameBase", () => {
   it("uses first initial and transliterated last name", () => {
@@ -38,15 +37,6 @@ describe("passwords", () => {
     for (const weak of ["short1!", "alllowercase1!", "ALLUPPER1!", "NoDigits!!", "NoSymbol123"]) {
       expect(passwordSchema.safeParse(weak).success).toBe(false);
     }
-  });
-});
-
-describe("tokens", () => {
-  it("stores only a hash that matches the token", () => {
-    const { token, hash } = newToken();
-    expect(token.length).toBeGreaterThanOrEqual(43);
-    expect(hash).toBe(hashToken(token));
-    expect(hash).not.toContain(token);
   });
 });
 

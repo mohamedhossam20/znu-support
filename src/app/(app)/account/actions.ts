@@ -7,8 +7,6 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, createStatelessClient } from "@/lib/supabase/admin";
 import { requireUser } from "@/lib/auth/dal";
 import { passwordSchema } from "@/lib/auth/password";
-import { hashToken } from "@/lib/auth/tokens";
-import { sendAuthLink } from "@/lib/auth/links";
 import { clientIp } from "@/lib/request";
 import { errorMessage, GENERIC_ERROR, type ActionState } from "@/lib/errors";
 
@@ -83,31 +81,18 @@ export async function changeEmailAction(_prev: ActionState, formData: FormData):
   const { data: taken } = await admin.rpc("find_profile_by_email", { p_email: parsed.data.email }).maybeSingle();
   if (taken) return { fieldErrors: { email: errorMessage({ message: "email_taken" }) } };
 
-  try {
-    const result = await sendAuthLink("change_email", user.id, parsed.data.email, parsed.data.email);
-    if (result === "throttled") return { message: "تم إرسال رابط منذ قليل. انتظر دقيقة ثم حاول مرة أخرى." };
-  } catch {
-    return { message: "تعذّر إرسال الرسالة الآن. حاول مرة أخرى بعد قليل." };
-  }
-  return {
-    ok: true,
-    message: "أرسلنا رابط تأكيد إلى البريد الجديد (صالح 24 ساعة). بريدك الحالي يظل فعالًا حتى تؤكد.",
-  };
-}
-
-/** From the email link (button press). Works signed in or not. */
-export async function confirmEmailChangeAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const admin = createAdminClient();
-  const { data } = await admin
-    .rpc("consume_auth_token", { p_hash: hashToken(String(formData.get("token") ?? "")), p_purpose: "change_email" })
-    .maybeSingle<{ user_id: string; new_email: string }>();
-  if (!data?.new_email) return { message: "الرابط غير صالح أو انتهت صلاحيته أو استُخدم من قبل." };
-
-  const { error } = await admin.auth.admin.updateUserById(data.user_id, { email: data.new_email, email_confirm: true });
+  const { error } = await admin.auth.admin.updateUserById(user.id, { email: parsed.data.email, email_confirm: true });
   if (error) {
-    return { message: error.code === "email_exists" ? errorMessage({ message: "email_taken" }) : GENERIC_ERROR };
+    return error.code === "email_exists"
+      ? { fieldErrors: { email: errorMessage({ message: "email_taken" }) } }
+      : { message: GENERIC_ERROR };
   }
-  const { error: dbError } = await admin.rpc("apply_email_change", { p_user: data.user_id, p_new_email: data.new_email });
-  if (dbError) return { message: GENERIC_ERROR };
-  return { ok: true, message: "تم تأكيد بريدك الجديد. استخدمه من الآن لاستعادة كلمة المرور." };
+  const { error: dbError } = await admin.rpc("apply_email_change", { p_user: user.id, p_new_email: parsed.data.email });
+  if (dbError) {
+    // Keep the two copies the same: sign-in looks the address up in ours.
+    await admin.auth.admin.updateUserById(user.id, { email: user.email, email_confirm: true });
+    return { message: GENERIC_ERROR };
+  }
+  revalidatePath("/account");
+  return { ok: true, message: "تم تغيير البريد." };
 }

@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import type { ActionState } from "@/lib/errors";
-import { addReleaseAction, saveCategoryAction, setMaintenanceAction, setSelfSignupAction } from "@/lib/admin/actions";
+import { addReleaseAction, saveCategoryAction, setMaintenanceAction, setSelfSignupAction, setSupportContactAction } from "@/lib/admin/actions";
 import { Alert, Badge, Button, Field, TextAreaField } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 
@@ -155,6 +155,22 @@ export function SelfSignupForm({ open }: { open: boolean }) {
         <SubmitButton variant={open ? "danger" : "primary"} pendingText="جارٍ الحفظ…">
           {open ? "قفل صفحة التسجيل" : "فتح صفحة التسجيل"}
         </SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+/** Name and number shown on the "forgot password" page (USR-02). */
+export function SupportContactForm({ name, phone }: { name: string; phone: string }) {
+  const [state, action] = useActionState<ActionState, FormData>(setSupportContactAction, {});
+  const e = state.fieldErrors ?? {};
+  return (
+    <form action={action} className="flex flex-col gap-md" noValidate>
+      {state.message && <Alert tone={state.ok ? "success" : "error"}>{state.message}</Alert>}
+      <Field label="اسم المشرف" name="name" defaultValue={state.values?.name ?? name} error={e.name} maxLength={120} required />
+      <Field label="رقم الهاتف" name="phone" type="tel" ltr defaultValue={state.values?.phone ?? phone} error={e.phone} required />
+      <div>
+        <SubmitButton pendingText="جارٍ الحفظ…">حفظ</SubmitButton>
       </div>
     </form>
   );

@@ -15,20 +15,7 @@ export function RegisterForm({ orgUnits }: { orgUnits: { id: string; name: strin
         <Alert tone="success">
           تم إنشاء حسابك. اسم المستخدم: <span dir="ltr" className="font-bold">{state.done.username}</span>
         </Alert>
-        {state.done.emailSent ? (
-          <p className="text-body-md">
-            أرسلنا رابط تأكيد إلى <span dir="ltr">{state.done.email}</span>. افتحه لتأكيد بريدك، ثم سجّل الدخول. الرابط صالح
-            24 ساعة.
-          </p>
-        ) : (
-          <Alert tone="warning">
-            تعذر إرسال رابط التأكيد الآن. اطلبه مرة أخرى من{" "}
-            <Link href="/verify-email" className="underline">
-              إعادة إرسال رابط التحقق
-            </Link>
-            .
-          </Alert>
-        )}
+        <p className="text-body-md">حسابك جاهز. سجّل الدخول باسم المستخدم وكلمة المرور.</p>
         <Link href="/login" className="text-primary hover:underline text-label-lg">
           الذهاب إلى تسجيل الدخول
         </Link>
@@ -50,7 +37,6 @@ export function RegisterForm({ orgUnits }: { orgUnits: { id: string; name: strin
         autoComplete="email"
         defaultValue={v.email}
         error={e.email}
-        hint="سيصلك عليه رابط تأكيد قبل أول دخول."
         required
       />
       <Field

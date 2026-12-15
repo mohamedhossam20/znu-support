@@ -4,9 +4,8 @@ import { useActionState, useState, useTransition } from "react";
 import { ROLE_LABELS, type AppRole } from "@/lib/roles";
 import type { ActionState } from "@/lib/errors";
 import {
-  correctEmailAction,
   createUserAction,
-  sendUserLinkAction,
+  newPasswordAction,
   setActiveAction,
   unlockAction,
   updateUserAction,
@@ -30,7 +29,6 @@ export type UserRow = {
   department: string;
   isActive: boolean;
   locked: boolean;
-  verified: boolean;
   isSelf: boolean;
 };
 export type OrgUnitOption = { id: string; name: string; active: boolean };
@@ -65,7 +63,6 @@ function ProfileFields({
           defaultValue={v("email")}
           required
           error={errors?.email}
-          hint="سيصله رابط تأكيد صالح لمدة 24 ساعة قبل أول دخول."
         />
       )}
       <Field label="رقم الهاتف (اختياري)" name="phone" type="tel" ltr defaultValue={v("phone", user?.phone)} error={errors?.phone} />
@@ -145,13 +142,7 @@ function CreateUserBody({
         <Alert tone="warning">كلمة المرور تظهر هذه المرة فقط، ولا يمكن استرجاعها بعد إغلاق النافذة. انسخها وسلّمها للمستخدم.</Alert>
         <CopyRow label="اسم المستخدم" value={c.username} />
         <CopyRow label="كلمة المرور المؤقتة" value={c.password} />
-        {c.emailSent ? (
-          <Alert tone="info">
-            أُرسل رابط تأكيد إلى <span dir="ltr">{c.email}</span>. المستخدم لن يستطيع الدخول قبل تأكيد بريده.
-          </Alert>
-        ) : (
-          <Alert tone="error">تعذّر إرسال رابط التأكيد. أعد إرساله من قائمة المستخدمين.</Alert>
-        )}
+        <Alert tone="info">الحساب جاهز، ويمكن لصاحبه الدخول الآن. يقدر يغيّر كلمة المرور من «حسابي».</Alert>
         <Button onClick={onDone}>تم، إغلاق</Button>
       </div>
     );
@@ -183,45 +174,11 @@ function EditUser({ user, roles, orgUnits, canChangeRole }: { user: UserRow; rol
   );
 }
 
-/** USR-01: a mistyped email, fixed before the account is verified. */
-function CorrectEmail({ user, onDone }: { user: UserRow; onDone: () => void }) {
-  const [state, action] = useActionState<ActionState, FormData>(correctEmailAction, {});
-  if (state.ok) {
-    return (
-      <div className="flex flex-col gap-md">
-        <Alert tone="success">{state.message}</Alert>
-        <Button onClick={onDone}>تم، إغلاق</Button>
-      </div>
-    );
-  }
-  return (
-    <form action={action} className="flex flex-col gap-md" noValidate>
-      {state.message && <Alert tone="error">{state.message}</Alert>}
-      <input type="hidden" name="id" value={user.id} />
-      <p className="text-body-md">
-        البريد المسجّل لحساب {user.fullName}: <span dir="ltr">{user.email}</span>
-      </p>
-      <Field
-        label="البريد الصحيح"
-        name="email"
-        type="email"
-        ltr
-        defaultValue={state.values?.email ?? user.email}
-        required
-        error={state.fieldErrors?.email}
-        hint="الروابط القديمة تتوقف، ويُرسل رابط تحقق جديد إلى هذا البريد. اسم المستخدم وكلمة المرور لا يتغيران."
-      />
-      <SubmitButton>تصحيح وإرسال الرابط</SubmitButton>
-    </form>
-  );
-}
-
 function StatusBadges({ user }: { user: UserRow }) {
   return (
     <div className="flex flex-wrap gap-xxs">
       {user.isActive ? <Badge tone="success">نشط</Badge> : <Badge tone="error">معطّل</Badge>}
       {user.locked && <Badge tone="warning">مقفل مؤقتًا</Badge>}
-      {!user.verified && <Badge tone="neutral">بانتظار تأكيد البريد</Badge>}
     </div>
   );
 }
@@ -233,14 +190,16 @@ export function UsersTable({
   roles,
   orgUnits,
   canUnlock,
+  canResetPassword,
 }: {
   rows: UserRow[];
   roles: AppRole[];
   orgUnits: OrgUnitOption[];
   canUnlock: boolean;
+  canResetPassword: boolean;
 }) {
   const [editing, setEditing] = useState<UserRow | null>(null);
-  const [correcting, setCorrecting] = useState<UserRow | null>(null);
+  const [newPassword, setNewPassword] = useState<{ fullName: string; username: string; password: string } | null>(null);
   const [confirming, setConfirming] = useState<Pending | null>(null);
   const [result, setResult] = useState<ActionState | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -279,45 +238,23 @@ export function UsersTable({
               <Button variant="secondary" onClick={() => setEditing(u)}>
                 تعديل
               </Button>
-              {!u.verified && u.isActive && (
+              {canResetPassword && u.isActive && !u.isSelf && (
                 <Button
                   variant="secondary"
                   onClick={() =>
                     ask({
-                      title: "إعادة إرسال رابط التحقق",
-                      body: `سيُرسل رابط جديد إلى ${u.email}، والرابط القديم يتوقف.`,
-                      confirm: "إرسال",
-                      run: () => sendUserLinkAction(u.id, "verify_email"),
+                      title: "كلمة مرور جديدة",
+                      body: `إنشاء كلمة مرور جديدة لحساب ${u.fullName}؟ كلمة المرور القديمة تتوقف، ويخرج من كل أجهزته.`,
+                      confirm: "إنشاء كلمة مرور",
+                      run: async () => {
+                        const r = await newPasswordAction(u.id);
+                        if (r.credentials) setNewPassword({ fullName: u.fullName, ...r.credentials });
+                        return { ok: r.ok, message: r.message };
+                      },
                     })
                   }
                 >
-                  رابط التحقق
-                </Button>
-              )}
-              {!u.verified && u.isActive && (
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setResult(null);
-                    setCorrecting(u);
-                  }}
-                >
-                  تصحيح الإيميل
-                </Button>
-              )}
-              {u.verified && u.isActive && (
-                <Button
-                  variant="secondary"
-                  onClick={() =>
-                    ask({
-                      title: "إرسال رابط تعيين كلمة المرور",
-                      body: `سيُرسل رابط صالح لمدة 15 دقيقة إلى ${u.email}. لن تظهر لك كلمة المرور.`,
-                      confirm: "إرسال الرابط",
-                      run: () => sendUserLinkAction(u.id, "reset_password"),
-                    })
-                  }
-                >
-                  إعادة تعيين كلمة المرور
+                  كلمة مرور جديدة
                 </Button>
               )}
               {canUnlock && u.locked && (
@@ -366,8 +303,15 @@ export function UsersTable({
         {editing && <EditUser key={editing.id} user={editing} roles={roles} orgUnits={orgUnits} canChangeRole={canChangeRole} />}
       </Modal>
 
-      <Modal open={correcting !== null} onOpenChange={(o) => !o && setCorrecting(null)} title="تصحيح الإيميل">
-        {correcting && <CorrectEmail key={correcting.id} user={correcting} onDone={() => setCorrecting(null)} />}
+      <Modal open={newPassword !== null} onOpenChange={(o) => !o && setNewPassword(null)} title="كلمة المرور الجديدة">
+        {newPassword && (
+          <div className="flex flex-col gap-md">
+            <Alert tone="warning">كلمة المرور تظهر هذه المرة فقط. انسخها وسلّمها لصاحب الحساب: {newPassword.fullName}.</Alert>
+            <CopyRow label="اسم المستخدم" value={newPassword.username} />
+            <CopyRow label="كلمة المرور الجديدة" value={newPassword.password} />
+            <Button onClick={() => setNewPassword(null)}>تم، إغلاق</Button>
+          </div>
+        )}
       </Modal>
 
       <Modal open={confirming !== null} onOpenChange={(o) => !o && setConfirming(null)} title={confirming?.title ?? ""}>

@@ -151,7 +151,7 @@ const users: ImportEntityDef = {
   maxRows: 300,
   columns: [
     { key: "full_name", header: "الاسم الكامل", required: true, hint: "اسم الدخول يُنشأ منه تلقائيًا." },
-    { key: "email", header: "البريد الإلكتروني", required: true, hint: "يصله رابط تأكيد البريد واختيار كلمة سر." },
+    { key: "email", header: "البريد الإلكتروني", required: true, hint: "بريد صاحب الحساب، ولا يتكرر." },
     { key: "phone", header: "الهاتف", required: false, hint: "اختياري. اجعل العمود «نص» في Excel حتى لا يضيع الصفر الأول." },
     { key: "role", header: "الدور", required: true, hint: "مقدم البلاغ، الفني، المهندس، أو المشرف العام." },
     { key: "org_unit", header: "الكلية أو الإدارة", required: false, hint: "إلزامية لمقدم البلاغ. بنفس الاسم المسجل في النظام." },

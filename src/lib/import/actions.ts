@@ -8,7 +8,6 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generatePassword } from "@/lib/auth/password";
 import { usernameBase } from "@/lib/auth/username";
-import { sendWelcomeLink } from "@/lib/auth/links";
 import { errorMessage, GENERIC_ERROR, type ActionState } from "@/lib/errors";
 import { IMPORT_DEFS, IMPORT_ROLES, isImportEntity, parseRows } from "@/lib/import/entities";
 import { MAX_FILE_BYTES, XlsxError, readFirstSheet } from "@/lib/import/read-xlsx";
@@ -55,7 +54,7 @@ export async function cancelImportAction(batchId: string): Promise<ActionState> 
   return { ok: true, message: "تم إلغاء الاستيراد. لم يُحفظ أي شيء." };
 }
 
-export type Credential = { row: number; fullName: string; username: string; email: string; password: string; emailSent: boolean };
+export type Credential = { row: number; fullName: string; username: string; email: string; password: string };
 export type ConfirmResult = ActionState & {
   summary?: { inserted: number; ignored: number; rejected: number };
   /** Imported accounts' passwords, sent to the browser once and never stored (IMP-05). */
@@ -94,7 +93,7 @@ type TakenUser = {
 
 /**
  * Users: each account is created like a single one (Auth Admin API, then the profile through the
- * database, which checks the role again), with a generated password and a welcome link (IMP-05).
+ * database, which checks the role again), with a generated password (IMP-05, USR-02).
  */
 async function confirmUsers(batchId: string): Promise<ConfirmResult> {
   await requireRole("super_admin");
@@ -109,7 +108,7 @@ async function confirmUsers(batchId: string): Promise<ConfirmResult> {
 
   for (const u of (taken ?? []) as TakenUser[]) {
     const password = generatePassword();
-    const { data: created, error: authError } = await admin.auth.admin.createUser({ email: u.email, password, email_confirm: false });
+    const { data: created, error: authError } = await admin.auth.admin.createUser({ email: u.email, password, email_confirm: true });
     if (authError || !created.user) {
       await (authError?.code === "email_exists"
         ? record(u.row_number, "ignored", "يوجد حساب بنفس البريد الإلكتروني.")
@@ -132,13 +131,7 @@ async function confirmUsers(batchId: string): Promise<ConfirmResult> {
       continue;
     }
     await record(u.row_number, "inserted");
-    let emailSent = true;
-    try {
-      await sendWelcomeLink(created.user.id, u.email);
-    } catch {
-      emailSent = false;
-    }
-    credentials.push({ row: u.row_number, fullName: u.full_name, username, email: u.email, password, emailSent });
+    credentials.push({ row: u.row_number, fullName: u.full_name, username, email: u.email, password });
   }
 
   const { data: summary, error: finishError } = await supabase.rpc("import_users_finish", { p_batch: batchId });

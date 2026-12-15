@@ -11,7 +11,6 @@ async function Notices({ searchParams }: { searchParams: PageProps<"/login">["se
   const next = typeof params.next === "string" ? params.next : "";
   return (
     <>
-      {params.reset === "1" && <Alert tone="success">تم تعيين كلمة المرور الجديدة. سجّل الدخول بها.</Alert>}
       {params.restored === "1" && (
         <Alert tone="success">
           تمت استعادة النسخة الاحتياطية، وخرج كل المستخدمين. سجّل الدخول بكلمة المرور التي كانت لك وقت النسخة.
@@ -36,14 +35,9 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
           إنشاء حساب مقدم بلاغ
         </Link>
       </p>
-      <div className="flex flex-wrap justify-between gap-xs text-label-lg">
-        <Link href="/forgot-password" className="text-primary hover:underline">
-          نسيت كلمة المرور؟
-        </Link>
-        <Link href="/verify-email" className="text-primary hover:underline">
-          إعادة إرسال رابط التحقق
-        </Link>
-      </div>
+      <Link href="/forgot-password" className="text-label-lg text-primary hover:underline">
+        نسيت كلمة المرور؟
+      </Link>
     </div>
   );
 }

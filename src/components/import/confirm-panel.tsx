@@ -9,8 +9,8 @@ import { Alert, Button } from "@/components/ui";
 function downloadCredentials(list: Credential[]) {
   const file = buildXlsx({
     sheetName: "بيانات الدخول",
-    header: ["رقم الصف", "الاسم", "اسم المستخدم", "البريد الإلكتروني", "كلمة المرور المؤقتة", "رابط البريد"],
-    rows: list.map((c) => [c.row, c.fullName, c.username, c.email, c.password, c.emailSent ? "أُرسل" : "لم يُرسل"]),
+    header: ["رقم الصف", "الاسم", "اسم المستخدم", "البريد الإلكتروني", "كلمة المرور المؤقتة"],
+    rows: list.map((c) => [c.row, c.fullName, c.username, c.email, c.password]),
   });
   const url = URL.createObjectURL(new Blob([file.buffer as ArrayBuffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
   const a = document.createElement("a");
@@ -37,8 +37,7 @@ export function ConfirmPanel({ batchId, accepted, isUsers }: { batchId: string; 
         {result.credentials && result.credentials.length > 0 && (
           <Alert tone="warning">
             تم تنزيل ملف بيانات الدخول ({result.credentials.length} حساب). <strong>هذا الملف لن يظهر مرة أخرى ولا يُحفظ في النظام</strong>،
-            احفظه في مكان آمن وسلّم كل مستخدم بياناته فقط. وصل لكل مستخدم كمان رابط على بريده لاختيار كلمة سر بنفسه.
-            {result.credentials.some((c) => !c.emailSent) && " بعض الرسائل لم تُرسل، ويمكن إعادة إرسالها من شاشة المستخدمين."}
+            احفظه في مكان آمن وسلّم كل مستخدم بياناته فقط. الحسابات تعمل من الآن.
           </Alert>
         )}
         <div className="flex flex-wrap gap-xs">
@@ -61,7 +60,7 @@ export function ConfirmPanel({ batchId, accepted, isUsers }: { batchId: string; 
       ) : confirming ? (
         <Alert tone="warning">
           سيتم إضافة {accepted} صف جديد. لن يتم تعديل أو حذف أي بيانات موجودة.
-          {isUsers && " سيتم إنشاء الحسابات وإرسال رابط لكل بريد، وتنزيل ملف كلمات السر مرة واحدة فقط."}
+          {isUsers && " سيتم إنشاء الحسابات وتنزيل ملف كلمات السر مرة واحدة فقط."}
         </Alert>
       ) : null}
       <div className="flex flex-wrap gap-xs">

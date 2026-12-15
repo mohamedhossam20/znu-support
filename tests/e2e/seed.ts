@@ -6,7 +6,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 // Test accounts for one run. Never real people: example.test addresses, random passwords that
 // live only in tests/e2e/.state (git-ignored) for the length of the run.
 
-export const ROLES = ["admin", "engineer", "technician", "reporter", "reporter2", "disabled", "unverified", "locked", "password"] as const;
+export const ROLES = ["admin", "engineer", "technician", "reporter", "reporter2", "disabled", "locked", "password"] as const;
 export type Persona = (typeof ROLES)[number];
 export type Account = { id: string; username: string; email: string; password: string; fullName: string };
 export type RunState = {
@@ -42,7 +42,6 @@ const ROLE_OF: Record<Persona, string> = {
   reporter: "reporter",
   reporter2: "reporter",
   disabled: "reporter",
-  unverified: "reporter",
   locked: "reporter",
   password: "reporter",
 };
@@ -53,7 +52,6 @@ const NAME_OF: Record<Persona, string> = {
   reporter: "مبلغ الاختبار الآلي",
   reporter2: "مبلغ ثان للاختبار",
   disabled: "حساب معطل للاختبار",
-  unverified: "حساب غير مؤكد للاختبار",
   locked: "حساب القفل للاختبار",
   password: "حساب كلمة السر للاختبار",
 };
@@ -75,7 +73,7 @@ export async function seed(): Promise<RunState> {
   for (const p of ROLES) {
     const email = `e2e.${p}.${tag}@example.test`;
     const password = newPassword();
-    const created = await db.auth.admin.createUser({ email, password, email_confirm: p !== "unverified" });
+    const created = await db.auth.admin.createUser({ email, password, email_confirm: true });
     if (created.error) throw new Error(`auth user ${p}: ${created.error.message}`);
     const id = created.data.user.id;
     const username = `e2e.${p}.${tag}`;
@@ -83,7 +81,6 @@ export async function seed(): Promise<RunState> {
       id, username, email, full_name: NAME_OF[p], role: ROLE_OF[p],
       org_unit_id: ROLE_OF[p] === "reporter" ? org.id : null,
       is_active: p !== "disabled",
-      email_verified_at: p === "unverified" ? null : new Date().toISOString(),
     }));
     users[p] = { id, username, email, password, fullName: NAME_OF[p] };
   }
