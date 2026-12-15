@@ -1,6 +1,5 @@
 "use server";
 
-import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -14,13 +13,6 @@ const firstIssue = (e: z.ZodError) => {
   const i = e.issues[0];
   return { fieldErrors: { [String(i.path[0] ?? "form")]: i.message } };
 };
-
-export async function setThemeAction(theme: "light" | "dark") {
-  await requireUser();
-  const supabase = await createClient();
-  await supabase.rpc("set_my_theme", { p_theme: theme });
-  (await cookies()).set("znu-theme", theme, { path: "/", sameSite: "lax", maxAge: 60 * 60 * 24 * 365 });
-}
 
 const nameSchema = z.object({ fullName: z.string().trim().min(3, "الاسم 3 أحرف على الأقل").max(120) });
 

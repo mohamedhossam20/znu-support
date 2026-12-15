@@ -5,7 +5,6 @@ import { NAV, ROLE_LABELS } from "@/lib/roles";
 import { logoutAction } from "@/app/(auth)/actions";
 import { Icon } from "@/components/icons";
 import { Logo } from "@/components/ui";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { MobileNav, NavLinks } from "@/components/nav-links";
 import { BellLoader } from "@/components/notifications/bell-loader";
 import { MaintenanceBanner } from "@/components/maintenance-banner";
@@ -80,7 +79,6 @@ export async function Shell({ children }: { children: ReactNode }) {
               <Suspense fallback={<span className="h-10 w-10 rounded-sm border border-outline bg-surface-high" />}>
                 <BellLoader user={user} />
               </Suspense>
-              <ThemeToggle initial={user.theme} />
             </div>
           </div>
         </header>

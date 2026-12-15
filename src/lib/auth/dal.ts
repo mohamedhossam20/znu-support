@@ -10,7 +10,6 @@ export type CurrentUser = {
   username: string;
   email: string;
   role: AppRole;
-  theme: "light" | "dark";
 };
 
 /**
@@ -25,15 +24,11 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, full_name, username, email, role, is_active, user_preferences(theme)")
+    .select("id, full_name, username, email, role, is_active")
     .eq("id", claims.claims.sub)
     .maybeSingle();
 
   if (!profile || !profile.is_active || !isRole(profile.role)) return null;
-
-  const prefs = Array.isArray(profile.user_preferences)
-    ? profile.user_preferences[0]
-    : profile.user_preferences;
 
   return {
     id: profile.id,
@@ -41,7 +36,6 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     username: profile.username,
     email: profile.email,
     role: profile.role,
-    theme: prefs?.theme === "light" ? "light" : "dark",
   };
 });
 

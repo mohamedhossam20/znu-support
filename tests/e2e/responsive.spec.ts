@@ -1,7 +1,7 @@
 import { device, expect, expectNoHorizontalScroll, test } from "./fixtures";
-import type { Persona } from "./seed";
+import { service, type Persona } from "./seed";
 
-// TESTING_PLAN U1–U4: Arabic RTL, both themes, phone (375) and tablet (768) widths, error pages.
+// TESTING_PLAN U1–U4: Arabic RTL, dark theme, phone (375) and tablet (768) widths, error pages.
 
 const PHONE = { width: 375, height: 812 };
 const TABLET = { width: 768, height: 1024 };
@@ -45,28 +45,17 @@ test("U3: restore and import on a phone say 'from a computer only'", async ({ br
   await context.close();
 });
 
-test("U1: the theme choice is saved in the account and follows to another device", async ({ browser }) => {
-  const first = await device(browser, "technician");
-  const html = first.page.locator("html");
-  const startDark = ((await html.getAttribute("class")) ?? "").includes("dark");
-  const toggle = first.page.getByRole("button", { name: startDark ? "التبديل للوضع الفاتح" : "التبديل للوضع الداكن" });
-  await toggle.click();
-  await expect(first.page.getByRole("button", { name: startDark ? "التبديل للوضع الداكن" : "التبديل للوضع الفاتح" })).toBeVisible();
-  await first.page.waitForLoadState("networkidle");
-  await first.page.waitForTimeout(500);
-  await first.context.close();
-
-  const second = await device(browser, "technician");
-  await second.page.waitForURL(/\/technician$/);
-  if (startDark) await expect(second.page.locator("html")).not.toHaveClass(/(^|\s)dark(\s|$)/);
-  else await expect(second.page.locator("html")).toHaveClass(/(^|\s)dark(\s|$)/);
-  await second.page.reload();
-  if (startDark) await expect(second.page.locator("html")).not.toHaveClass(/(^|\s)dark(\s|$)/);
-  else await expect(second.page.locator("html")).toHaveClass(/(^|\s)dark(\s|$)/);
-  // Back to how it was.
-  await second.page.getByRole("button", { name: /التبديل للوضع/ }).click();
-  await second.page.waitForTimeout(500);
-  await second.context.close();
+test("U1: dark only, even for an account and a device that had chosen light (UI-01)", async ({ browser, state }) => {
+  await service().from("user_preferences").update({ theme: "light" }).eq("user_id", state.users.technician.id);
+  const { page, context } = await device(browser, "technician");
+  await context.addCookies([{ name: "znu-theme", value: "light", url: page.url() }]);
+  await page.emulateMedia({ colorScheme: "light" });
+  for (const path of ["/technician", "/account"]) {
+    await page.goto(path);
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(14, 17, 15)");
+    await expect(page.getByRole("button", { name: /التبديل للوضع/ })).toHaveCount(0);
+  }
+  await context.close();
 });
 
 test("U4: unknown page shows 404, wrong role shows 403, signed-out session shows login", async ({ browser, page }) => {

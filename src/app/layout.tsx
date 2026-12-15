@@ -12,15 +12,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-// Theme is applied before paint from the cookie written on login/toggle (DESIGN.md §3).
-const THEME_SCRIPT = `try{var m=document.cookie.match(/(?:^|; )znu-theme=(light|dark)/);if(m&&m[1]==='light')document.documentElement.classList.remove('dark')}catch(e){}`;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ar" dir="rtl" className={`dark ${readex.variable} ${plex.variable}`} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-      </head>
+    <html lang="ar" dir="rtl" className={`${readex.variable} ${plex.variable}`}>
       <body className="min-h-dvh antialiased znu-ambient-bg">{children}</body>
     </html>
   );

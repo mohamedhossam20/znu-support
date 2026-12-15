@@ -1,7 +1,7 @@
 import type { IconName } from "@/lib/roles";
 
 /** A small inline SVG set (Material Symbols shapes), so no icon font is downloaded. */
-const PATHS: Record<IconName | "logout" | "menu" | "close" | "sun" | "moon" | "copy" | "lock", string> = {
+const PATHS: Record<IconName | "logout" | "menu" | "close" | "copy" | "lock", string> = {
   home: "M4 21V9l8-6 8 6v12h-6v-7h-4v7H4Z",
   users:
     "M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-2.7 0-8 1.3-8 4v3h16v-3c0-2.7-5.3-4-8-4Zm8 0c-.3 0-.7 0-1.1.1 1.2.9 2.1 2.1 2.1 3.9v3h7v-3c0-2.7-5.3-4-8-4Z",
@@ -27,8 +27,6 @@ const PATHS: Record<IconName | "logout" | "menu" | "close" | "sun" | "moon" | "c
   backup: "M6.5 20q-2.3 0-3.9-1.6T1 14.5q0-2 1.2-3.5t3.1-1.9q.6-2.4 2.6-3.9T12.4 3.7q2.9 0 4.9 2t2 4.9q1.7.2 2.8 1.5t1.1 3q0 1.9-1.3 3.2T18.5 20H13v-7.2l1.6 1.6L16 13l-4-4-4 4 1.4 1.4 1.6-1.6V20H6.5Z",
   version: "M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 2.3L18.6 8 12 11.7 5.4 8 12 4.3ZM5 9.7l6 3.4v6.6l-6-3.3V9.7Zm8 10v-6.6l6-3.4v6.7l-6 3.3Z",
   close: "m6.4 19-1.4-1.4 5.6-5.6L5 6.4 6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19Z",
-  sun: "M12 17a5 5 0 1 1 0-10 5 5 0 0 1 0 10ZM11 1h2v3h-2V1Zm0 19h2v3h-2v-3ZM1 11h3v2H1v-2Zm19 0h3v2h-3v-2ZM4.2 5.6l1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1Zm12.1 12.1 1.4-1.4 2.1 2.1-1.4 1.4-2.1-2.1ZM18.4 4.2l1.4 1.4-2.1 2.1-1.4-1.4 2.1-2.1ZM6.3 16.3l1.4 1.4-2.1 2.1-1.4-1.4 2.1-2.1Z",
-  moon: "M12 21a9 9 0 0 1-1-17.9A7 7 0 0 0 20.9 13 9 9 0 0 1 12 21Z",
   copy: "M9 18q-.8 0-1.4-.6T7 16V4q0-.8.6-1.4T9 2h9q.8 0 1.4.6T20 4v12q0 .8-.6 1.4T18 18H9Zm-4 4q-.8 0-1.4-.6T3 20V6h2v14h11v2H5Z",
   lock: "M6 22q-.8 0-1.4-.6T4 20V10q0-.8.6-1.4T6 8h1V6q0-2.1 1.5-3.6T12 1q2.1 0 3.6 1.5T17 6v2h1q.8 0 1.4.6T20 10v10q0 .8-.6 1.4T18 22H6Zm3-14h6V6q0-1.3-.9-2.1T12 3q-1.3 0-2.1.9T9 6v2Z",
 };

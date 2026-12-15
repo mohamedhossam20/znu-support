@@ -1,6 +1,5 @@
 "use server";
 
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -44,14 +43,6 @@ export async function loginAction(_prev: ActionState, formData: FormData): Promi
   if (error) return fail();
 
   await admin.rpc("record_login_attempt", { p_username: username, p_ip: ip, p_succeeded: true });
-
-  // Apply the saved theme on this device (CON-10).
-  const { data: prefs } = await supabase.from("user_preferences").select("theme").maybeSingle();
-  (await cookies()).set("znu-theme", prefs?.theme === "light" ? "light" : "dark", {
-    path: "/",
-    sameSite: "lax",
-    maxAge: 60 * 60 * 24 * 365,
-  });
   redirect(safeNext(formData.get("next")));
 }
 
