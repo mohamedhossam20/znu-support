@@ -4,6 +4,7 @@ import { useActionState, useState, useTransition } from "react";
 import { ROLE_LABELS, type AppRole } from "@/lib/roles";
 import type { ActionState } from "@/lib/errors";
 import {
+  correctEmailAction,
   createUserAction,
   sendUserLinkAction,
   setActiveAction,
@@ -182,6 +183,39 @@ function EditUser({ user, roles, orgUnits, canChangeRole }: { user: UserRow; rol
   );
 }
 
+/** USR-01: a mistyped email, fixed before the account is verified. */
+function CorrectEmail({ user, onDone }: { user: UserRow; onDone: () => void }) {
+  const [state, action] = useActionState<ActionState, FormData>(correctEmailAction, {});
+  if (state.ok) {
+    return (
+      <div className="flex flex-col gap-md">
+        <Alert tone="success">{state.message}</Alert>
+        <Button onClick={onDone}>تم، إغلاق</Button>
+      </div>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-col gap-md" noValidate>
+      {state.message && <Alert tone="error">{state.message}</Alert>}
+      <input type="hidden" name="id" value={user.id} />
+      <p className="text-body-md">
+        البريد المسجّل لحساب {user.fullName}: <span dir="ltr">{user.email}</span>
+      </p>
+      <Field
+        label="البريد الصحيح"
+        name="email"
+        type="email"
+        ltr
+        defaultValue={state.values?.email ?? user.email}
+        required
+        error={state.fieldErrors?.email}
+        hint="الروابط القديمة تتوقف، ويُرسل رابط تحقق جديد إلى هذا البريد. اسم المستخدم وكلمة المرور لا يتغيران."
+      />
+      <SubmitButton>تصحيح وإرسال الرابط</SubmitButton>
+    </form>
+  );
+}
+
 function StatusBadges({ user }: { user: UserRow }) {
   return (
     <div className="flex flex-wrap gap-xxs">
@@ -206,6 +240,7 @@ export function UsersTable({
   canUnlock: boolean;
 }) {
   const [editing, setEditing] = useState<UserRow | null>(null);
+  const [correcting, setCorrecting] = useState<UserRow | null>(null);
   const [confirming, setConfirming] = useState<Pending | null>(null);
   const [result, setResult] = useState<ActionState | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -257,6 +292,17 @@ export function UsersTable({
                   }
                 >
                   رابط التحقق
+                </Button>
+              )}
+              {!u.verified && u.isActive && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setResult(null);
+                    setCorrecting(u);
+                  }}
+                >
+                  تصحيح الإيميل
                 </Button>
               )}
               {u.verified && u.isActive && (
@@ -318,6 +364,10 @@ export function UsersTable({
 
       <Modal open={editing !== null} onOpenChange={(o) => !o && setEditing(null)} title="تعديل الحساب">
         {editing && <EditUser key={editing.id} user={editing} roles={roles} orgUnits={orgUnits} canChangeRole={canChangeRole} />}
+      </Modal>
+
+      <Modal open={correcting !== null} onOpenChange={(o) => !o && setCorrecting(null)} title="تصحيح الإيميل">
+        {correcting && <CorrectEmail key={correcting.id} user={correcting} onDone={() => setCorrecting(null)} />}
       </Modal>
 
       <Modal open={confirming !== null} onOpenChange={(o) => !o && setConfirming(null)} title={confirming?.title ?? ""}>

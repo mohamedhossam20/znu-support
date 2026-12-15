@@ -143,6 +143,54 @@ export async function updateUserAction(_prev: ActionState, formData: FormData): 
 
 const idSchema = z.uuid();
 
+const correctEmailSchema = z.object({ id: idSchema, email: z.email("أدخل بريدًا إلكترونيًا صحيحًا").max(254) });
+
+/**
+ * USR-01: fixes a mistyped email on an account that is not verified yet. The database checks the
+ * caller and stops the links sent to the wrong address; then Auth follows, and a new link goes out.
+ */
+export async function correctEmailAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const actor = await requireRole("super_admin", "engineer");
+  const values = readForm(formData);
+  const parsed = correctEmailSchema.safeParse({ id: values.id, email: values.email.trim().toLowerCase() });
+  if (!parsed.success) return fieldError(parsed.error, values);
+  const { id, email } = parsed.data;
+
+  const supabase = await createClient();
+  const { data: target } = await supabase.from("profiles").select("email, is_active").eq("id", id).maybeSingle();
+  if (!target) return { message: errorMessage({ message: "not_found" }), values };
+  if (!target.is_active) return { message: "الحساب معطّل. فعّله أولًا.", values };
+  if (target.email.toLowerCase() === email) return { fieldErrors: { email: "هذا هو البريد المسجّل حاليًا" }, values };
+
+  const { error } = await supabase.rpc("admin_correct_email", { p_target: id, p_email: email });
+  if (error) {
+    return error.message === "email_taken"
+      ? { fieldErrors: { email: errorMessage(error) }, values }
+      : { message: errorMessage(error), values };
+  }
+
+  const admin = createAdminClient();
+  const { error: authError } = await admin.auth.admin.updateUserById(id, { email });
+  if (authError) {
+    // Sign-in still uses the old address: put our copy back so the two stay the same.
+    const { error: undoError } = await supabase.rpc("admin_correct_email", { p_target: id, p_email: target.email });
+    if (undoError) console.error("correct-email: profile not restored", undoError.message);
+    return authError.code === "email_exists"
+      ? { fieldErrors: { email: errorMessage({ message: "email_taken" }) }, values }
+      : { message: GENERIC_ERROR, values };
+  }
+
+  refresh();
+  try {
+    await sendAuthLink("verify_email", id, email);
+  } catch (e) {
+    console.error("correct-email: link not sent", e instanceof Error ? e.message : "unknown");
+    return { ok: true, message: "تم تصحيح البريد، لكن تعذّر إرسال رابط التحقق. أعد إرساله من زر «رابط التحقق»." };
+  }
+  await admin.rpc("audit_event", { p_actor: actor.id, p_action: "verification_link_sent", p_target: id });
+  return { ok: true, message: `تم تصحيح البريد، وأُرسل رابط تحقق جديد إلى ${email} (صالح 24 ساعة).` };
+}
+
 export async function setActiveAction(id: string, active: boolean): Promise<ActionState> {
   await requireRole("super_admin", "engineer");
   if (!idSchema.safeParse(id).success) return { message: GENERIC_ERROR };
