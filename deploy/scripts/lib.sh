@@ -26,7 +26,11 @@ check_env_file() {
   [ "$mode" = 600 ] || [ "${ZNU_SKIP_MODE_CHECK:-}" = 1 ] || die "deploy/.env must be mode 600 (chmod 600 deploy/.env), it is $mode"
 }
 
-dc() { docker compose --project-directory "$DEPLOY_DIR" -f "$DEPLOY_DIR/docker-compose.yml" "$@"; }
+dc() {
+  local extra=()
+  [ -f "$DEPLOY_DIR/docker-compose.override.yml" ] && extra=(-f "$DEPLOY_DIR/docker-compose.override.yml")
+  docker compose --project-directory "$DEPLOY_DIR" -f "$DEPLOY_DIR/docker-compose.yml" "${extra[@]}" "$@"
+}
 
 # psql in the database container, as the same role the Supabase CLI uses for migrations.
 db_psql() { dc exec -T db psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres "$@"; }

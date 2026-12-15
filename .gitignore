@@ -62,3 +62,4 @@ supabase/.branches/
 /deploy/certs/
 /deploy/.release
 /deploy/.failed-release
+/deploy/docker-compose.override.yml

@@ -41,7 +41,7 @@ if [ "$kind" = daily ]; then
 fi
 
 prune() { # prune DIR KEEP: newest KEEP copies stay
-  ls -1t "$1"/*.dump.age 2>/dev/null | tail -n +"$(( $2 + 1 ))" | while read -r old; do
+  { ls -1t "$1"/*.dump.age 2>/dev/null || true; } | tail -n +"$(( $2 + 1 ))" | while read -r old; do
     rm -f -- "$old" "$old.sha256"; log "removed old backup $(basename "$old")"
   done
 }
