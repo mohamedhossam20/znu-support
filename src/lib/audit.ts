@@ -8,6 +8,7 @@ export const AUDIT_ACTIONS: Record<string, string> = {
   logout: "تسجيل خروج",
   account_locked: "قفل حساب",
   account_unlocked: "فتح حساب",
+  account_deleted: "حذف حساب",
   email_verified: "تأكيد البريد",
   password_changed: "تغيير كلمة المرور",
   password_reset: "إعادة تعيين كلمة المرور",

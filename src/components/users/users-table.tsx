@@ -5,6 +5,7 @@ import { ROLE_LABELS, type AppRole } from "@/lib/roles";
 import type { ActionState } from "@/lib/errors";
 import {
   createUserAction,
+  deleteAccountAction,
   newPasswordAction,
   setActiveAction,
   unlockAction,
@@ -191,12 +192,14 @@ export function UsersTable({
   orgUnits,
   canUnlock,
   canResetPassword,
+  canDelete,
 }: {
   rows: UserRow[];
   roles: AppRole[];
   orgUnits: OrgUnitOption[];
   canUnlock: boolean;
   canResetPassword: boolean;
+  canDelete: boolean;
 }) {
   const [editing, setEditing] = useState<UserRow | null>(null);
   const [newPassword, setNewPassword] = useState<{ fullName: string; username: string; password: string } | null>(null);
@@ -210,10 +213,6 @@ export function UsersTable({
     setConfirming(p);
   };
 
-  if (rows.length === 0) {
-    return <p className="py-xl text-center text-body-md text-on-surface-variant">لا توجد حسابات مطابقة.</p>;
-  }
-
   return (
     <>
       {result?.message && (
@@ -221,6 +220,8 @@ export function UsersTable({
           <Alert tone={result.ok ? "success" : "error"}>{result.message}</Alert>
         </div>
       )}
+      {/* The result above stays readable when the last account of a search was just deleted. */}
+      {rows.length === 0 && <p className="py-xl text-center text-body-md text-on-surface-variant">لا توجد حسابات مطابقة.</p>}
       <ul className="flex flex-col divide-y divide-outline">
         {rows.map((u) => (
           <li key={u.id} className="flex flex-col gap-sm py-sm lg:flex-row lg:items-center lg:justify-between">
@@ -294,6 +295,22 @@ export function UsersTable({
                     تفعيل
                   </Button>
                 ))}
+              {canDelete && !u.isSelf && (
+                <Button
+                  variant="danger"
+                  onClick={() =>
+                    ask({
+                      title: "حذف الحساب نهائيًا",
+                      body: `حذف حساب ${u.fullName} (${u.username}) نهائيًا؟ يخرج من كل أجهزته، ويتمسح بريده ورقمه، ولا يمكن استرجاع الحساب. بلاغاته القديمة تبقى باسمه. لو عايز توقفه مؤقتًا بس، استخدم «تعطيل».`,
+                      confirm: "حذف نهائي",
+                      danger: true,
+                      run: () => deleteAccountAction(u.id),
+                    })
+                  }
+                >
+                  حذف
+                </Button>
+              )}
             </div>
           </li>
         ))}

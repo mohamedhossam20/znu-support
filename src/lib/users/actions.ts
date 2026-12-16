@@ -165,6 +165,17 @@ export async function unlockAction(id: string): Promise<ActionState> {
   return { ok: true, message: "تم فك قفل الحساب." };
 }
 
+/** USR-03: for good. The database checks the caller and open work, and erases the sign-in with the account. */
+export async function deleteAccountAction(id: string): Promise<ActionState> {
+  await requireRole("super_admin");
+  if (!idSchema.safeParse(id).success) return { message: GENERIC_ERROR };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_delete_account", { p_target: id });
+  if (error) return { message: errorMessage(error) };
+  refresh();
+  return { ok: true, message: "تم حذف الحساب نهائيًا." };
+}
+
 export type NewPasswordState = ActionState & { credentials?: { username: string; password: string } };
 
 /**

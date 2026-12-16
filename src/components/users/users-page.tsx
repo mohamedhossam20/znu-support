@@ -37,6 +37,7 @@ export async function UsersPage({
       "id, full_name, username, email, phone, role, org_unit_id, department, is_active, locked_until, org_units(name)",
       { count: "exact" },
     )
+    .is("deleted_at", null)
     .in("role", roleFilter ? [roleFilter] : roles)
     .order("created_at", { ascending: false })
     .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
@@ -114,7 +115,7 @@ export async function UsersPage({
           <button type="submit" className={buttonClass("secondary")}>عرض</button>
         </form>
 
-        <UsersTable rows={rows} roles={roles} orgUnits={orgUnits} canUnlock={actor.role === "super_admin"} canResetPassword={actor.role === "super_admin"} />
+        <UsersTable rows={rows} roles={roles} orgUnits={orgUnits} canUnlock={actor.role === "super_admin"} canResetPassword={actor.role === "super_admin"} canDelete={actor.role === "super_admin"} />
 
         {totalPages > 1 && (
           <nav aria-label="الصفحات" className="mt-md flex items-center justify-between text-label-lg">

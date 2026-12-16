@@ -80,6 +80,7 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
               .from("profiles")
               .select("id, full_name, username, role, is_active")
               .or(`full_name.ilike.${like},username.ilike.${like.replaceAll(" ", "_")}`)
+              .is("deleted_at", null)
               .in("role", role === "super_admin" ? ["reporter", "technician", "engineer", "super_admin"] : ["reporter", "technician"])
               .order("full_name")
               .limit(10)

@@ -138,4 +138,60 @@ test.describe("passwords and sessions (A2, A3, USR-02)", () => {
     const { data } = await service().from("profiles").update({ is_active: false }).eq("username", username).select("id").single();
     await service().auth.admin.updateUserById(data!.id, { ban_duration: "876000h" });
   });
+
+  test("USR-03: the admin deletes an account: out at once, gone from the lists, and its email is free again", async ({ browser, page, state }) => {
+    test.slow();
+    const fullName = `فني للحذف ${state.tag}`;
+    const email = `e2e.delete.${state.tag}@example.test`;
+    const admin = await device(browser, "admin");
+    const dialog = admin.page.getByRole("dialog");
+    const create = async () => {
+      await open(admin.page, "/admin/users");
+      await admin.page.getByRole("button", { name: "إضافة مستخدم" }).click();
+      await dialog.getByLabel("الاسم الكامل").fill(fullName);
+      await dialog.getByLabel("البريد الإلكتروني").fill(email);
+      await dialog.getByLabel("الدور").selectOption("technician");
+      await dialog.getByRole("button", { name: "إنشاء الحساب" }).click();
+      await expect(dialog.getByText("كلمة المرور المؤقتة")).toBeVisible();
+      return dialog.locator("p.font-mono").allInnerTexts();
+    };
+    const remove = async (username: string) => {
+      await open(admin.page, `/admin/users?q=${username}`);
+      await admin.page.getByRole("listitem").filter({ hasText: username }).getByRole("button", { name: "حذف", exact: true }).click();
+      await expect(dialog.getByText("لا يمكن استرجاع الحساب", { exact: false })).toBeVisible();
+      await dialog.getByRole("button", { name: "حذف نهائي" }).click();
+      await expect(admin.page.getByText("تم حذف الحساب نهائيًا.")).toBeVisible();
+      await expect(admin.page.getByText("لا توجد حسابات مطابقة.")).toBeVisible();
+    };
+
+    const [username, password] = await create();
+    await open(page, "/login");
+    await submitLogin(page, username, password);
+    await expect(page).toHaveURL(/\/technician/);
+
+    await remove(username);
+    await page.goto("/technician/history");
+    await expect(page).toHaveURL(/\/session-ended/);
+    await page.getByRole("button", { name: "تسجيل الدخول" }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await page.waitForLoadState("networkidle");
+    await submitLogin(page, username, password);
+    await expect(page.getByText(INVALID)).toBeVisible();
+    await open(admin.page, `/search?q=${encodeURIComponent(fullName)}`);
+    await expect(admin.page.getByText(username)).toHaveCount(0);
+
+    const [again] = await create();
+    await remove(again);
+
+    // The engineer and the admin's own row have no such button.
+    await open(admin.page, `/admin/users?q=${state.users.admin.username}`);
+    await expect(admin.page.getByRole("button", { name: "تعديل" })).toBeVisible();
+    await expect(admin.page.getByRole("button", { name: "حذف", exact: true })).toHaveCount(0);
+    await admin.context.close();
+    const engineer = await device(browser, "engineer");
+    await open(engineer.page, `/engineer/users?q=${state.users.technician.username}`);
+    await expect(engineer.page.getByRole("button", { name: "تعطيل" })).toBeVisible();
+    await expect(engineer.page.getByRole("button", { name: "حذف", exact: true })).toHaveCount(0);
+    await engineer.context.close();
+  });
 });
