@@ -9,7 +9,9 @@ import { qrText } from "../../src/lib/qr-code";
 // The browser's made-up camera plays this film; each test first writes what the camera "sees".
 const FILM = path.join(tmpdir(), "znu-e2e-camera.y4m");
 const CAMERA = ["--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${FILM}`];
-test.use({ launchOptions: { args: CAMERA } });
+// CI's default browser is the small "headless shell", which has no camera support at all; the full
+// Chromium, installed next to it, behaves like a real phone's browser. Elsewhere: playwright.config.ts.
+test.use({ launchOptions: { args: CAMERA }, ...(process.env.CI ? { channel: "chromium" } : {}) });
 
 const W = 640;
 const H = 480;
