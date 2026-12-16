@@ -17,14 +17,14 @@ export async function Shell({ children }: { children: ReactNode }) {
 
   const sidebar = (
     <div className="flex h-full flex-col gap-lg p-md">
-      <Link href="/" className="flex items-center gap-sm">
+      <Link href="/" className="flex shrink-0 items-center gap-sm">
         <Logo size={40} />
         <span className="font-display text-label-lg leading-tight" dir="ltr">
           ZNU Technical Support
         </span>
       </Link>
       <NavLinks items={items} />
-      <div className="mt-auto flex flex-col gap-sm border-t border-outline pt-md">
+      <div className="flex shrink-0 flex-col gap-sm border-t border-outline pt-md">
         <Link href="/account" className="flex flex-col rounded-sm px-sm py-xs hover:bg-surface-high">
           <span className="text-label-lg text-on-surface">{user.fullName}</span>
           <span className="text-label-md text-on-surface-variant">{ROLE_LABELS[user.role]}</span>

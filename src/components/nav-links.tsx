@@ -2,16 +2,28 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import type { NavItem } from "@/lib/roles";
 import { Icon } from "@/components/icons";
 import { cx } from "@/components/ui";
 
+/** The menu scrolls on its own, apart from the page; the logo and the account stay in view. */
 export function NavLinks({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
+  const nav = useRef<HTMLElement>(null);
+
+  // Opened on a page low in the list: bring its item into view.
+  useEffect(() => {
+    nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, []);
+
   return (
-    <nav aria-label="القائمة الرئيسية">
+    <nav
+      ref={nav}
+      aria-label="القائمة الرئيسية"
+      className="-mx-xs min-h-0 flex-1 overflow-y-auto overscroll-contain px-xs py-xxs [scrollbar-width:thin]"
+    >
       <ul className="flex flex-col gap-xxs">
         {items.map((item) => {
           // An area's root (e.g. /admin) is active only on itself; deeper items match their subtree.

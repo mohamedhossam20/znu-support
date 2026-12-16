@@ -73,6 +73,40 @@ test("the search page says what it is for, with a full-width field, and finds pe
   await context.close();
 });
 
+for (const [name, viewport] of [["desktop", { width: 1366, height: 640 }], ["phone", { width: 375, height: 600 }]] as const) {
+  test(`the side menu scrolls on its own, apart from the page (${name})`, async ({ browser }) => {
+    const { page, context } = await device(browser, "admin");
+    await page.setViewportSize(viewport);
+    await page.goto("/admin/audit");
+    if (name === "phone") await page.getByRole("button", { name: "فتح القائمة" }).click();
+    const nav = page.getByRole("navigation", { name: "القائمة الرئيسية" });
+    const logout = page.getByRole("button", { name: "تسجيل الخروج" });
+    await expect(logout).toBeInViewport();
+    await nav.hover();
+    await page.mouse.wheel(0, 3000);
+    await expect(nav.getByRole("link", { name: "الإشعارات" })).toBeInViewport();
+    await expect(logout).toBeInViewport();
+    // At the end of the menu, the wheel still does not move the page.
+    await page.mouse.wheel(0, 3000);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+    if (name === "desktop") {
+      // And the other way round: the page scrolls, the menu stays where it was.
+      const before = await nav.evaluate((e) => e.scrollTop);
+      expect(before).toBeGreaterThan(0);
+      await page.getByRole("main").hover();
+      await page.mouse.wheel(0, 400);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      expect(await nav.evaluate((e) => e.scrollTop)).toBe(before);
+      // A page low in the list opens with its item in view.
+      await page.goto("/admin/settings/backup");
+      await expect(nav.getByRole("link", { name: "النسخ الاحتياطي" })).toBeInViewport();
+    }
+    await context.close();
+  });
+}
+
 test("U4: unknown page shows 404, wrong role shows 403, signed-out session shows login", async ({ browser, page }) => {
   const { page: reporter, context } = await device(browser, "reporter");
   const res = await reporter.goto("/no-such-page-here");
