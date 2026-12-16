@@ -10,7 +10,7 @@ const PAGES: Record<"reporter" | "technician" | "engineer" | "admin", string[]> 
   reporter: ["/home", "/new-ticket", "/track", "/notifications", "/account"],
   technician: ["/technician", "/technician/history", "/search", "/notifications", "/account"],
   engineer: ["/engineer", "/engineer/distribution", "/engineer/performance", "/engineer/locations", "/engineer/users"],
-  admin: ["/admin", "/admin/tickets", "/admin/users", "/admin/locations", "/admin/audit", "/admin/performance", "/admin/settings/backup"],
+  admin: ["/admin", "/admin/tickets", "/admin/users", "/search", "/admin/locations", "/admin/audit", "/admin/performance", "/admin/settings/backup"],
 };
 
 for (const [name, viewport] of [["phone 375", PHONE], ["tablet 768", TABLET]] as const) {
@@ -55,6 +55,21 @@ test("U1: dark only, even for an account and a device that had chosen light (UI-
     await expect(page.locator("body")).toHaveCSS("background-color", "rgb(14, 17, 15)");
     await expect(page.getByRole("button", { name: /التبديل للوضع/ })).toHaveCount(0);
   }
+  await context.close();
+});
+
+test("the search page says what it is for, with a full-width field, and finds people", async ({ browser, state }) => {
+  const { page, context } = await device(browser, "admin");
+  await page.goto("/search");
+  await expect(page.getByText("مكان واحد للوصول إلى أي شيء مسجّل في النظام", { exact: false })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3 })).toHaveText(["البلاغات", "المستخدمون", "الأماكن", "أنواع الأعطال"]);
+  const field = page.getByLabel("كلمة البحث");
+  expect((await field.boundingBox())!.width).toBeGreaterThan(400); // it once collapsed to 32px
+  await field.fill(state.users.technician.username);
+  await field.press("Enter");
+  await expect(page.getByRole("link", { name: state.users.technician.fullName })).toBeVisible();
+  await page.goto("/search?q=zzqqxx");
+  await expect(page.getByText("لا توجد نتائج لـ «zzqqxx»")).toBeVisible();
   await context.close();
 });
 

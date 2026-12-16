@@ -6,7 +6,8 @@ import { requireUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { searchTerm } from "@/lib/search";
 import { ROLE_LABELS, type AppRole } from "@/lib/roles";
-import { Card, PageSkeleton, PageTitle, buttonClass, cx } from "@/components/ui";
+import { Card, PageSkeleton, buttonClass } from "@/components/ui";
+import { Icon, type AnyIcon } from "@/components/icons";
 import { TICKET_LIST_COLUMNS, TicketList, type TicketRow } from "@/components/tickets/ticket-list";
 
 export const metadata: Metadata = { title: "البحث" };
@@ -16,6 +17,37 @@ const TICKET_HREF: Record<Exclude<AppRole, "reporter">, string> = {
   engineer: "/engineer/tickets/",
   technician: "/technician/tickets/",
 };
+
+/** What the page is for, and what each role can look up: shown until a search is made. */
+type Guide = { icon: AnyIcon; title: string; by: string; opens: string };
+const TICKETS: Guide = { icon: "ticket", title: "البلاغات", by: "برقم البلاغ، أو المكان، أو كلمة من الوصف", opens: "تفتح صفحة البلاغ" };
+const PEOPLE: Guide = { icon: "users", title: "المستخدمون", by: "بالاسم أو اسم المستخدم", opens: "تفتح بيانات الحساب" };
+const PLACES: Guide = { icon: "building", title: "الأماكن", by: "باسم المبنى أو كوده، أو الدور، أو القاعة", opens: "تفتح صفحة المبنى" };
+const ISSUES: Guide = { icon: "category", title: "أنواع الأعطال", by: "باسم نوع العطل", opens: "تعرض كل بلاغات هذا النوع" };
+
+const GUIDE: Record<Exclude<AppRole, "reporter">, { brief: string; items: Guide[] }> = {
+  super_admin: {
+    brief: "مكان واحد للوصول إلى أي شيء مسجّل في النظام، بدل البحث في كل صفحة وحدها. اكتب ما تعرفه، ثم اضغط على النتيجة لتفتحها.",
+    items: [TICKETS, PEOPLE, PLACES, ISSUES],
+  },
+  engineer: {
+    brief: "مكان واحد للوصول إلى البلاغات والمستخدمين والأماكن، بدل البحث في كل صفحة وحدها. اكتب ما تعرفه، ثم اضغط على النتيجة لتفتحها.",
+    items: [TICKETS, PEOPLE, PLACES],
+  },
+  technician: {
+    brief: "للوصول بسرعة إلى أي بلاغ من بلاغاتك، الحالية والسابقة. اكتب ما تعرفه عنه، ثم اضغط على النتيجة لتفتحها.",
+    items: [TICKETS],
+  },
+};
+
+function SectionTitle({ icon, children }: { icon: AnyIcon; children: string }) {
+  return (
+    <h2 className="flex items-center gap-xs text-body-lg font-semibold">
+      <Icon name={icon} className="text-primary" />
+      {children}
+    </h2>
+  );
+}
 
 /**
  * Global search (Planning §14.1, §14.3). Every query runs as the user, so RLS decides the scope:
@@ -32,6 +64,7 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
   const area = role === "super_admin" ? "/admin" : "/engineer";
   const supabase = await createClient();
   const like = `%${q}%`;
+  // searchTerm() turns the dot of a username into a space; "_" matches any one character.
 
   const [tickets, people, buildings, floors, locations, categories] = q.length < 2
     ? [null, null, null, null, null, null]
@@ -46,7 +79,7 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
           ? supabase
               .from("profiles")
               .select("id, full_name, username, role, is_active")
-              .or(`full_name.ilike.${like},username.ilike.${like}`)
+              .or(`full_name.ilike.${like},username.ilike.${like.replaceAll(" ", "_")}`)
               .in("role", role === "super_admin" ? ["reporter", "technician", "engineer", "super_admin"] : ["reporter", "technician"])
               .order("full_name")
               .limit(10)
@@ -74,43 +107,75 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
     })),
   ];
   const categoryRows = (categories?.data ?? []) as { id: string; name: string }[];
+  const guide = GUIDE[role];
   const nothing = q.length >= 2 && !ticketRows.length && !peopleRows.length && !places.length && !categoryRows.length;
 
   return (
     <>
-      <PageTitle
-        title="البحث"
-        description={
-          role === "technician"
-            ? "ابحث في بلاغاتك برقم البلاغ أو المكان أو الوصف."
-            : "ابحث في البلاغات والمستخدمين والمباني والأدوار والمواقع" + (role === "super_admin" ? " وأنواع الأعطال." : ".")
-        }
-      />
       <div className="flex flex-col gap-lg">
-        <form action="/search" className="flex max-w-xl gap-xs" role="search">
-          <label htmlFor="global-q" className="sr-only">
-            كلمة البحث
-          </label>
-          <input
-            id="global-q"
-            name="q"
-            defaultValue={q}
-            autoFocus
-            minLength={2}
-            maxLength={60}
-            placeholder="رقم بلاغ، اسم، مبنى، قاعة…"
-            className="h-11 min-w-0 flex-1 rounded-sm border border-field-border bg-surface-high px-sm text-body-md"
-          />
-          <button type="submit" className={cx(buttonClass("primary"), "shrink-0")}>
-            بحث
-          </button>
-        </form>
-        {q.length > 0 && q.length < 2 && <p className="text-body-md text-on-surface-variant">اكتب حرفين على الأقل.</p>}
-        {nothing && <p className="text-body-md text-on-surface-variant">لا توجد نتائج لـ «{q}».</p>}
+        <Card className="flex flex-col gap-md">
+          <div className="flex items-start gap-md">
+            <span className="hidden size-12 shrink-0 items-center justify-center rounded-sm bg-primary-container text-on-primary-container sm:flex">
+              <Icon name="search" size={26} />
+            </span>
+            <div>
+              <h1 className="font-display text-headline-sm lg:text-headline-md">البحث</h1>
+              <p className="mt-xxs max-w-[70ch] text-body-md text-on-surface-variant">{guide.brief}</p>
+            </div>
+          </div>
+          <form action="/search" className="flex gap-xs" role="search">
+            <label htmlFor="global-q" className="sr-only">
+              كلمة البحث
+            </label>
+            <input
+              id="global-q"
+              name="q"
+              type="search"
+              defaultValue={q}
+              autoFocus
+              minLength={2}
+              maxLength={60}
+              placeholder={role === "technician" ? "رقم بلاغ، مبنى، قاعة…" : "رقم بلاغ، اسم، مبنى، قاعة…"}
+              className="h-12 min-w-0 flex-1 rounded-sm border border-field-border bg-surface-high px-md text-body-md placeholder:text-on-surface-variant/70"
+            />
+            <button type="submit" className={buttonClass("primary", "h-12! shrink-0 px-lg!")}>
+              بحث
+            </button>
+          </form>
+          {q.length === 1 && <p className="text-label-lg text-warning">اكتب حرفين على الأقل.</p>}
+        </Card>
+
+        {q.length < 2 && (
+          <section className="flex flex-col gap-sm">
+            <h2 className="text-body-lg font-semibold">ما الذي يمكنك البحث عنه؟</h2>
+            <ul className="grid gap-md sm:grid-cols-2">
+              {guide.items.map((g) => (
+                <li key={g.title} className="flex items-start gap-sm rounded-md border border-outline bg-surface-container p-md">
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-surface-high text-primary">
+                    <Icon name={g.icon} />
+                  </span>
+                  <div>
+                    <h3 className="text-body-md font-semibold">{g.title}</h3>
+                    <p className="text-label-lg text-on-surface-variant">{g.by}</p>
+                    <p className="mt-xxs text-label-md text-on-surface-variant">النتيجة: {g.opens}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {nothing && (
+          <Card className="flex flex-col items-center gap-xs text-center">
+            <Icon name="search" size={32} className="text-on-surface-variant" />
+            <p className="text-body-lg font-semibold">لا توجد نتائج لـ «{q}»</p>
+            <p className="text-body-md text-on-surface-variant">راجع الكتابة، أو جرّب جزءًا من الاسم أو رقم البلاغ.</p>
+          </Card>
+        )}
 
         {ticketRows.length > 0 && (
           <section className="flex flex-col gap-sm">
-            <h2 className="text-title-md">البلاغات</h2>
+            <SectionTitle icon="ticket">البلاغات</SectionTitle>
             <TicketList rows={ticketRows} href={(t) => TICKET_HREF[role] + t.ticket_number} empty="" />
             {role === "super_admin" && ticketRows.length === 20 && (
               <Link href={`/admin/tickets?view=all&place=${encodeURIComponent(q)}`} className="text-label-lg text-primary hover:underline">
@@ -122,7 +187,7 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
 
         {peopleRows.length > 0 && (
           <section className="flex flex-col gap-sm">
-            <h2 className="text-title-md">المستخدمون</h2>
+            <SectionTitle icon="users">المستخدمون</SectionTitle>
             <Card>
               <ul className="flex flex-col divide-y divide-outline">
                 {peopleRows.map((p) => (
@@ -144,7 +209,7 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
 
         {places.length > 0 && (
           <section className="flex flex-col gap-sm">
-            <h2 className="text-title-md">المباني والأدوار والمواقع</h2>
+            <SectionTitle icon="building">المباني والأدوار والمواقع</SectionTitle>
             <Card>
               <ul className="flex flex-col divide-y divide-outline">
                 {places.map((p) => (
@@ -162,7 +227,7 @@ async function Results({ searchParams }: { searchParams: Promise<Record<string, 
 
         {categoryRows.length > 0 && (
           <section className="flex flex-col gap-sm">
-            <h2 className="text-title-md">أنواع الأعطال</h2>
+            <SectionTitle icon="category">أنواع الأعطال</SectionTitle>
             <div className="flex flex-wrap gap-xs">
               {categoryRows.map((c) => (
                 <Link key={c.id} href={`/admin/tickets?view=all&category=${c.id}`} className="rounded-full border border-outline px-md py-xs text-label-lg hover:border-primary">
