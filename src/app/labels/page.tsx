@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import QRCode from "qrcode";
+import { Suspense, type CSSProperties } from "react";
 import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import { serverEnv } from "@/lib/env";
+import { fitText, qrWithLogo } from "@/lib/qr-label";
 import { PrintButton } from "./print-button";
 import styles from "./labels.module.css";
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "ملصقات QR" };
 type Label = { id: string; code: string; name: string; floor: string; svg: string };
 
 /**
- * QR labels for printing (DESIGN.md §10): several per A4 page, saved as PDF from the browser
+ * QR labels for printing (DESIGN.md §10): one landscape A4 sheet per place (UI-02), saved as PDF from the browser
  * (TECH_STACK_PROPOSAL: server PDF libraries shape Arabic poorly). The workstation user is
  * never printed (Planning §6.1).
  */
@@ -40,15 +40,13 @@ async function Labels({ searchParams }: { searchParams: Promise<Record<string, s
     (r: { id: string; is_active: boolean }) => r.is_active && (!locationId || r.id === locationId),
   );
   const base = serverEnv.appUrl.replace(/\/$/, "");
-  const labels: Label[] = await Promise.all(
-    chosen.map(async (r: { id: string; code: string; name: string; floor_name: string; token: string }) => ({
-      id: r.id,
-      code: r.code,
-      name: r.name,
-      floor: r.floor_name,
-      svg: await QRCode.toString(`${base}/r/${r.token}`, { type: "svg", errorCorrectionLevel: "M", margin: 1 }),
-    })),
-  );
+  const labels: Label[] = chosen.map((r: { id: string; code: string; name: string; floor_name: string; token: string }) => ({
+    id: r.id,
+    code: r.code,
+    name: r.name,
+    floor: r.floor_name,
+    svg: qrWithLogo(`${base}/r/${r.token}`),
+  }));
   const isLocal = /localhost|127\.0\.0\.1/.test(base);
 
   return (
@@ -57,7 +55,7 @@ async function Labels({ searchParams }: { searchParams: Promise<Record<string, s
         <div>
           <h1>ملصقات {building.name}</h1>
           <p>
-            {labels.length} ملصق · الرابط داخل الكود: <span dir="ltr">{base}/r/…</span>
+            {labels.length} ورقة A4 بالعرض · الرابط داخل الكود: <span dir="ltr">{base}/r/…</span>
           </p>
           {isLocal && (
             <p className={styles.warning} role="alert">
@@ -68,23 +66,27 @@ async function Labels({ searchParams }: { searchParams: Promise<Record<string, s
         <PrintButton />
       </div>
       <main className={styles.sheet}>
-        {labels.map((l) => (
-          <article key={l.id} className={styles.label}>
-            <header>
-              {/* eslint-disable-next-line @next/next/no-img-element -- printed page, local static asset */}
-              <img src="/logo.png" alt="" width={28} height={28} />
-              <span>ZNU Technical Support</span>
-            </header>
-            <div className={styles.qr} dangerouslySetInnerHTML={{ __html: l.svg }} />
-            <p className={styles.code} dir="ltr">
-              {l.code}
-            </p>
-            <p className={styles.name}>
-              {building.name} · {l.floor} · {l.name}
-            </p>
-            <p className={styles.hint}>امسح الكود للإبلاغ عن عطل</p>
-          </article>
-        ))}
+        {labels.map((l) => {
+          const place = `${building.name}، ${l.floor}`;
+          return (
+            <article key={l.id} className={styles.label}>
+              <div className={styles.frame}>
+                <header>
+                  <h2 style={{ "--size": fitText(l.name, 25, 11) } as CSSProperties}>{l.name}</h2>
+                  <p style={{ "--size": fitText(place, 7.5, 5) } as CSSProperties}>{place}</p>
+                </header>
+                <div className={styles.qr} dangerouslySetInnerHTML={{ __html: l.svg }} />
+                <footer>
+                  <span dir="ltr">ZNU Technical Support</span>
+                  <strong>امسح الكود للإبلاغ عن عطل</strong>
+                  <span className={styles.code} dir="ltr">
+                    {l.code}
+                  </span>
+                </footer>
+              </div>
+            </article>
+          );
+        })}
       </main>
     </>
   );
