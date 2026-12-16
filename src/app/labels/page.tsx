@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense, type CSSProperties } from "react";
 import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import { serverEnv } from "@/lib/env";
+import { qrText } from "@/lib/qr-code";
 import { fitText, qrWithLogo } from "@/lib/qr-label";
 import { PrintButton } from "./print-button";
 import styles from "./labels.module.css";
@@ -39,15 +39,13 @@ async function Labels({ searchParams }: { searchParams: Promise<Record<string, s
   const chosen = (rows ?? []).filter(
     (r: { id: string; is_active: boolean }) => r.is_active && (!locationId || r.id === locationId),
   );
-  const base = serverEnv.appUrl.replace(/\/$/, "");
   const labels: Label[] = chosen.map((r: { id: string; code: string; name: string; floor_name: string; token: string }) => ({
     id: r.id,
     code: r.code,
     name: r.name,
     floor: r.floor_name,
-    svg: qrWithLogo(`${base}/r/${r.token}`),
+    svg: qrWithLogo(qrText(r.token)),
   }));
-  const isLocal = /localhost|127\.0\.0\.1/.test(base);
 
   return (
     <>
@@ -55,13 +53,8 @@ async function Labels({ searchParams }: { searchParams: Promise<Record<string, s
         <div>
           <h1>ملصقات {building.name}</h1>
           <p>
-            {labels.length} ورقة A4 بالعرض · الرابط داخل الكود: <span dir="ltr">{base}/r/…</span>
+            {labels.length} ورقة A4 بالعرض · الكود بيتقري من سكانر النظام بس
           </p>
-          {isLocal && (
-            <p className={styles.warning} role="alert">
-              الأكواد دي بتشاور على جهاز التطوير (localhost) ومش هتشتغل من الموبايل. متطبعهاش قبل تثبيت الدومين النهائي.
-            </p>
-          )}
         </div>
         <PrintButton />
       </div>
@@ -77,8 +70,8 @@ async function Labels({ searchParams }: { searchParams: Promise<Record<string, s
                 </header>
                 <div className={styles.qr} dangerouslySetInnerHTML={{ __html: l.svg }} />
                 <footer>
+                  <strong>افتح النظام وامسح الكود للإبلاغ عن عطل</strong>
                   <span dir="ltr">ZNU Technical Support</span>
-                  <strong>امسح الكود للإبلاغ عن عطل</strong>
                   <span className={styles.code} dir="ltr">
                     {l.code}
                   </span>

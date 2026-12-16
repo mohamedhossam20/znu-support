@@ -56,6 +56,7 @@ export type IconName =
 export const NAV: Record<AppRole, NavItem[]> = {
   reporter: [
     { href: "/home", label: "الرئيسية", icon: "home" },
+    { href: "/scan", label: "مسح كود المكان", icon: "qr" },
     { href: "/new-ticket", label: "إنشاء بلاغ", icon: "ticket" },
     { href: "/track", label: "متابعة بلاغ", icon: "search" },
     { href: "/notifications", label: "الإشعارات", icon: "bell" },

@@ -14,12 +14,9 @@ async function step(page: Page, label: string, confirm?: string) {
   await expect(button).toHaveCount(0);
 }
 
-test("T14: a QR link asks a signed-out visitor to sign in, then opens the form at that place", async ({ page, state }) => {
-  await open(page, `/r/${state.qrToken}`);
-  await expect(page).toHaveURL(/\/login\?next=/);
-  await page.waitForLoadState("networkidle");
-  await submitLogin(page, state.users.reporter.username, state.users.reporter.password);
-  await expect(page).toHaveURL(new RegExp(`/new-ticket\\?location=${state.locationId}`));
+test("a reporter sends a ticket from a place known beforehand", async ({ page, state }) => {
+  await signIn(page, "reporter"); // the scan itself: scan.spec.ts
+  await open(page, `/new-ticket?location=${state.locationId}`);
   await expect(page.locator('[name="locationId"]')).toHaveValue(state.locationId);
   await expect(page.getByText("تم التعرف على الموقع تلقائيًا من كود الـ QR.")).toBeVisible();
 
@@ -29,12 +26,6 @@ test("T14: a QR link asks a signed-out visitor to sign in, then opens the form a
   const shown = page.getByText(/ZNU-\d{4}-\d{6}/).first();
   await expect(shown).toBeVisible();
   number = (await shown.textContent())!.match(/ZNU-\d{4}-\d{6}/)![0];
-});
-
-test("T14: a wrong QR code gives one general message", async ({ page }) => {
-  await signIn(page, "reporter");
-  await page.goto("/r/this-token-does-not-exist-123");
-  await expect(page.getByRole("heading", { name: "الكود غير صالح" })).toBeVisible();
 });
 
 test("the admin assigns the ticket to the technician", async ({ page, state }) => {

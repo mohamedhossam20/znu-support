@@ -8,8 +8,8 @@ const HOLE = 0.125; // radius of the logo's place, as a share of the code's widt
  * The QR code of a printed label, with the university logo in its centre. Level H can rebuild up
  * to 30% of the code; the logo's place takes about 5% of it, so phones still read it.
  */
-export function qrWithLogo(url: string): string {
-  const { modules } = QRCode.create(url, { errorCorrectionLevel: "H" });
+export function qrWithLogo(text: string): string {
+  const { modules } = QRCode.create(text, { errorCorrectionLevel: "H" });
   const n = modules.size;
   const centre = n / 2;
   const hole = n * HOLE;

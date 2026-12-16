@@ -1,3 +1,5 @@
+import jsQR from "jsqr";
+import { qrText } from "../../src/lib/qr-code";
 import { device, expect, test } from "./fixtures";
 import { service } from "./seed";
 
@@ -22,6 +24,17 @@ test("labels print one landscape A4 page per place, long names included", async 
     const frame = sheet.locator("> div");
     expect(await frame.evaluate((e) => [e.scrollHeight - e.clientHeight, e.scrollWidth - e.clientWidth])).toEqual([0, 0]);
   }
+
+  // QR-01: what is printed, logo included, is read by the system's scanner, and holds no link.
+  const code = sheets.filter({ hasText: state.locationName }).locator("svg");
+  const shot = (await code.screenshot()).toString("base64");
+  const image = await page.evaluate(async (png) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+    context.drawImage(bitmap, 0, 0);
+    return { width: bitmap.width, height: bitmap.height, data: [...context.getImageData(0, 0, bitmap.width, bitmap.height).data] };
+  }, shot);
+  expect(jsQR(Uint8ClampedArray.from(image.data), image.width, image.height)?.data).toBe(qrText(state.qrToken));
 
   const pdf = (await page.pdf({ preferCSSPageSize: true, printBackground: true })).toString("latin1");
   expect(pdf.match(/\/Type\s*\/Page\b(?!s)/g)).toHaveLength(2);

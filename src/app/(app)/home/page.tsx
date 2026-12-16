@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Card, PageSkeleton, PageTitle, buttonClass } from "@/components/ui";
+import { Icon } from "@/components/icons";
+import { Card, PageSkeleton, PageTitle } from "@/components/ui";
 import { TrackForm } from "@/components/tickets/track-form";
 import { requireUser } from "@/lib/auth/dal";
 
@@ -14,17 +15,23 @@ async function ReporterHomeContent() {
     <>
       <PageTitle title={`أهلًا، ${user.fullName}`} description="من هنا تقدر تبلّغ عن عطل وتتابع بلاغك برقمه." />
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-lg max-w-[1000px]">
-        <Card className="flex flex-col gap-md">
-          <h2 className="font-display text-headline-sm">إبلاغ عن عطل</h2>
-          <p className="text-body-md text-on-surface-variant">
-            امسح كود الـ QR الموجود في المكان، أو اختر المبنى والدور والموقع بنفسك.
-          </p>
-          <div>
-            <Link href="/new-ticket" className={buttonClass("primary")}>
-              إبلاغ عن عطل
-            </Link>
-          </div>
-        </Card>
+        <div className="flex flex-col gap-md">
+          <Link
+            href="/scan"
+            className="flex flex-1 flex-col items-center justify-center gap-xs rounded-md bg-accent px-md py-xl text-center text-ink-950 transition hover:brightness-110"
+          >
+            <Icon name="qr" size={56} />
+            <span className="font-display text-headline-sm">امسح كود المكان</span>
+            <span className="text-body-md">افتح الكاميرا وبلّغ عن العطل</span>
+          </Link>
+          <Link
+            href="/new-ticket"
+            className="glass-panel flex flex-col gap-xxs rounded-md p-md transition-colors hover:border-accent"
+          >
+            <span className="text-body-md font-bold">الكود مش موجود؟</span>
+            <span className="text-label-lg text-on-surface-variant">اختر المبنى والدور والموقع بنفسك</span>
+          </Link>
+        </div>
         <Card className="flex flex-col gap-md">
           <h2 className="font-display text-headline-sm">متابعة بلاغ</h2>
           <TrackForm />

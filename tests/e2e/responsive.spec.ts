@@ -7,7 +7,7 @@ const PHONE = { width: 375, height: 812 };
 const TABLET = { width: 768, height: 1024 };
 
 const PAGES: Record<"reporter" | "technician" | "engineer" | "admin", string[]> = {
-  reporter: ["/home", "/new-ticket", "/track", "/notifications", "/account"],
+  reporter: ["/home", "/scan", "/new-ticket", "/track", "/notifications", "/account"],
   technician: ["/technician", "/technician/history", "/search", "/notifications", "/account"],
   engineer: ["/engineer", "/engineer/distribution", "/engineer/performance", "/engineer/locations", "/engineer/users"],
   admin: ["/admin", "/admin/tickets", "/admin/users", "/search", "/admin/locations", "/admin/audit", "/admin/performance", "/admin/settings/backup"],

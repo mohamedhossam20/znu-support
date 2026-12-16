@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import { Card, PageSkeleton, PageTitle } from "@/components/ui";
+import Link from "next/link";
+import { Icon } from "@/components/icons";
+import { Card, PageSkeleton, PageTitle, buttonClass } from "@/components/ui";
 import type { PickerData } from "@/components/locations/location-picker";
 import { NewTicketForm } from "@/components/tickets/new-ticket-form";
 
@@ -45,15 +47,23 @@ async function NewTicket({ searchParams }: { searchParams: Promise<Record<string
     locations: (l ?? []).filter((x) => floorIds.has(x.floor_id)).map((x) => ({ id: x.id, floorId: x.floor_id, name: x.name })),
   };
   const initial = typeof params.location === "string" ? params.location : undefined;
+  // Next.js keeps a page left behind as it was: without a key, a new scan would show the old form.
+  const scan = typeof params.scan === "string" ? params.scan : "";
 
   return (
     <>
       <PageTitle
         title={isAdmin ? "إنشاء بلاغ نيابةً عن مستخدم" : "إبلاغ عن عطل"}
         description={isAdmin ? "اختر صاحب البلاغ ثم مكان العطل ونوعه." : "اختر مكان العطل ونوعه، ثم أرسل البلاغ."}
+        actions={
+          <Link href="/scan" className={buttonClass("secondary")}>
+            <Icon name="qr" />
+            امسح كود المكان
+          </Link>
+        }
       />
       <Card className="max-w-[720px]">
-        <NewTicketForm picker={picker} initialLocationId={initial} categories={c ?? []} reporters={reporters} />
+        <NewTicketForm key={scan} picker={picker} initialLocationId={initial} categories={c ?? []} reporters={reporters} />
       </Card>
     </>
   );
