@@ -23,6 +23,7 @@ export const AUDIT_ACTIONS: Record<string, string> = {
   org_unit_updated: "تعديل كلية أو إدارة",
   building_created: "إضافة مبنى",
   building_updated: "تعديل مبنى",
+  building_deleted: "حذف مبنى",
   floor_created: "إضافة دور",
   floor_updated: "تعديل دور",
   location_created: "إضافة موقع",

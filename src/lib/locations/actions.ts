@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import { errorMessage, type ActionState } from "@/lib/errors";
+import { GENERIC_ERROR, errorMessage, type ActionState } from "@/lib/errors";
 import { BUILDING_TYPES, LOCATION_TYPES, parseLocationLines } from "./types";
 
 const refresh = () => {
@@ -72,6 +72,17 @@ export async function saveBuildingAction(_prev: ActionState, formData: FormData)
   }
   refresh();
   return { ok: true, message: "تم حفظ المبنى." };
+}
+
+/** LOC-01: for good. The database checks the caller and open tickets; old tickets keep the names. */
+export async function deleteBuildingAction(id: string): Promise<ActionState> {
+  await requireRole("super_admin");
+  if (!z.uuid().safeParse(id).success) return { message: GENERIC_ERROR };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("admin_delete_building", { p_id: id });
+  if (error) return { message: errorMessage(error) };
+  refresh();
+  return { ok: true };
 }
 
 // ---------------------------------------------------------------------------

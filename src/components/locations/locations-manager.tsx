@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useState, useTransition } from "react";
 import type { ActionState } from "@/lib/errors";
 import {
   createLocationsAction,
+  deleteBuildingAction,
   saveBuildingAction,
   saveFloorAction,
   updateLocationAction,
@@ -106,6 +108,36 @@ export function BuildingButton({ orgUnits }: { orgUnits: Option[] }) {
         {open && <BuildingForm orgUnits={orgUnits} onDone={() => setOpen(false)} />}
       </Modal>
     </>
+  );
+}
+
+/** LOC-01. The page that comes back no longer has this building, so it says that it was deleted. */
+function DeleteBuilding({ building, places, onCancel }: { building: Building; places: number; onCancel: () => void }) {
+  const router = useRouter();
+  const [error, setError] = useState<string>();
+  const [isPending, startTransition] = useTransition();
+  const run = () =>
+    startTransition(async () => {
+      const r = await deleteBuildingAction(building.id);
+      if (r.ok) router.replace("/admin/locations?deleted=1");
+      else setError(r.message);
+    });
+  return (
+    <div className="flex flex-col gap-md">
+      {error && <Alert tone="error">{error}</Alert>}
+      <p className="text-body-md">
+        حذف مبنى «{building.name}» نهائيًا؟ تتحذف معاه كل أدواره ومواقعه ({places})، وملصقات الـ QR المطبوعة ليه تقف، ولا يمكن
+        استرجاعه. البلاغات القديمة تبقى محفوظة باسم المكان. لو عايز توقفه مؤقتًا بس، ألغِ تفعيله من «تعديل المبنى».
+      </p>
+      <div className="flex flex-wrap gap-xs">
+        <Button variant="danger" disabled={isPending} onClick={run}>
+          حذف نهائي
+        </Button>
+        <Button variant="secondary" disabled={isPending} onClick={onCancel}>
+          رجوع
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -281,6 +313,7 @@ function EditLocationForm({
 
 type Dialog =
   | { kind: "building" }
+  | { kind: "delete" }
   | { kind: "floor"; floor?: Floor }
   | { kind: "create" }
   | { kind: "location"; location: AdminLocation }
@@ -293,6 +326,7 @@ export function BuildingPanel({
   locations,
   orgUnits,
   users,
+  canDelete,
 }: {
   building: Building;
   typeLabel: string;
@@ -300,6 +334,7 @@ export function BuildingPanel({
   locations: AdminLocation[];
   orgUnits: Option[];
   users: Option[];
+  canDelete: boolean;
 }) {
   const [dialog, setDialog] = useState<Dialog>(null);
   const close = () => setDialog(null);
@@ -324,6 +359,11 @@ export function BuildingPanel({
               <Icon name="qr" size={16} />
               طباعة كل الملصقات
             </a>
+          )}
+          {canDelete && (
+            <Button variant="danger" onClick={() => setDialog({ kind: "delete" })}>
+              حذف المبنى
+            </Button>
           )}
         </div>
       </div>
@@ -394,6 +434,9 @@ export function BuildingPanel({
 
       <Modal open={dialog?.kind === "building"} onOpenChange={(o) => !o && close()} title="تعديل المبنى">
         {dialog?.kind === "building" && <BuildingForm building={building} orgUnits={orgUnits} onDone={close} />}
+      </Modal>
+      <Modal open={dialog?.kind === "delete"} onOpenChange={(o) => !o && close()} title="حذف المبنى نهائيًا">
+        {dialog?.kind === "delete" && <DeleteBuilding building={building} places={locations.length} onCancel={close} />}
       </Modal>
       <Modal open={dialog?.kind === "floor"} onOpenChange={(o) => !o && close()} title={dialog?.kind === "floor" && dialog.floor ? "تعديل الدور" : "إضافة دور"}>
         {dialog?.kind === "floor" && <FloorForm buildingId={building.id} floor={dialog.floor} onDone={close} />}

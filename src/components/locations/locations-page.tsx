@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireRole } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
-import { Card, PageTitle, Badge, cx } from "@/components/ui";
+import { Alert, Card, PageTitle, Badge, cx } from "@/components/ui";
 import { BUILDING_TYPE_LABELS, type AdminLocation, type Building, type Floor } from "@/lib/locations/types";
 import { BuildingButton, BuildingPanel } from "./locations-manager";
 
@@ -16,7 +16,7 @@ export async function LocationsPage({
   basePath: "/admin/locations" | "/engineer/locations";
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await requireRole("super_admin", "engineer");
+  const me = await requireRole("super_admin", "engineer");
   const params = await searchParams;
   const supabase = await createClient();
 
@@ -70,6 +70,11 @@ export async function LocationsPage({
         actions={<BuildingButton orgUnits={orgUnits} />}
       />
 
+      {params.deleted === "1" && (
+        <div className="mb-md">
+          <Alert tone="success">تم حذف المبنى نهائيًا.</Alert>
+        </div>
+      )}
       {buildings.length === 0 ? (
         <Card>
           <p className="text-body-md text-on-surface-variant">لا توجد مبانٍ بعد. ابدأ بإضافة مبنى.</p>
@@ -103,6 +108,7 @@ export async function LocationsPage({
               locations={locations}
               orgUnits={orgUnits}
               users={users}
+              canDelete={me.role === "super_admin"}
             />
           )}
         </div>
